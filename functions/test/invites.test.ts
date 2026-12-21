@@ -151,6 +151,8 @@ describe("redeemInvite: redemption", () => {
       location: null,
       car: null,
       children: [],
+      consentAt: null,
+      consentVersion: null,
       joinedAt: Timestamp.fromMillis(NOW),
       lastConfirmedAt: Timestamp.fromMillis(NOW),
     });
@@ -182,7 +184,7 @@ describe("redeemInvite: redemption", () => {
     expect(await memberCount()).toBe(1);
   });
 
-  it("lets a parent join a second pod, keeping their profile and per-pod chain of custody", async () => {
+  it("lets a parent join a second pod, keeping their profile, consent and per-pod chain of custody", async () => {
     await seed();
     await seed({ code: G9_CODE, podId: "pod-g9", createdBy: "admin-2" }, "code-9");
     const who = { uid: "parent-1", phone: "+27821234567" };
@@ -193,6 +195,8 @@ describe("redeemInvite: redemption", () => {
       location: { lat: -33.98, lng: 25.58 },
       car: { make: "VW", model: "Polo", colour: "Red", plate: "CA 1" },
       children: [{ grade: "8" }, { grade: "9" }],
+      consentAt: Timestamp.fromMillis(NOW + 1000),
+      consentVersion: "privacy-v1",
     };
     await memberDoc("pod-g8", "parent-1").update(profile);
 

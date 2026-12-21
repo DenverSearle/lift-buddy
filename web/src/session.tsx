@@ -2,9 +2,11 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { collectionGroup, getDocs, query, where } from "firebase/firestore";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { auth, db } from "./firebase";
+import type { MemberDoc } from "./profile/member";
 
 export interface Membership {
   podId: string;
+  data: MemberDoc;
 }
 
 interface Session {
@@ -19,7 +21,14 @@ const SessionContext = createContext<Session | null>(null);
 
 async function loadMemberships(uid: string): Promise<Membership[]> {
   const snap = await getDocs(query(collectionGroup(db, "members"), where("uid", "==", uid)));
-  return snap.docs.map((d) => ({ podId: d.ref.parent.parent!.id }));
+  return snap.docs.map((d) => ({ podId: d.ref.parent.parent!.id, data: d.data() as MemberDoc }));
+}
+
+/** The parent's profile: the same in every pod, so take the most recently confirmed copy. */
+export function currentProfile(memberships: Membership[]): MemberDoc | undefined {
+  return [...memberships]
+    .sort((a, b) => (b.data.lastConfirmedAt?.toMillis() ?? 0) - (a.data.lastConfirmedAt?.toMillis() ?? 0))
+    .at(0)?.data;
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {

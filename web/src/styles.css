@@ -136,3 +136,63 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .progress li.done { border-color: var(--brand); }
 .progress li.current { border-color: var(--brand); color: var(--ink); font-weight: 600; }
+
+/* ---- map pin picker ---- */
+.map-frame {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.map { width: 100%; height: 280px; }
+.map-loading { height: 280px; display: grid; place-items: center; color: var(--muted); }
+.map-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 45px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3));
+}
+.dev-picker { padding: 12px; display: flex; flex-direction: column; gap: 8px; border-style: dashed; }
+
+/* ---- profile form ---- */
+fieldset { border: none; border-top: 1px solid var(--line); padding: 18px 0 0; margin: 0; }
+/* Float the legend so it sits under the divider instead of inside it. */
+legend, .section-label { font-weight: 700; font-size: 1.05rem; padding: 0; }
+legend { float: left; width: 100%; }
+legend + * { clear: both; }
+.stack-tight { display: flex; flex-direction: column; gap: 10px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.helper {
+  font-size: 0.9rem;
+  background: #f0fdfa;
+  color: var(--brand-dark);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+select {
+  font: inherit;
+  font-size: 1.05rem;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d6d3d1;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+}
+select:focus { outline: 3px solid #99f6e4; border-color: var(--brand); }
+.child-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.child-row label { margin: 0; }
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 400;
+  font-size: 0.92rem;
+  margin: 0;
+}
+.consent input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--brand); }
+.error ul { margin: 0; padding-left: 18px; }

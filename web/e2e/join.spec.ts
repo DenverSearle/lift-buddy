@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminDb, CODES, freshAccount, freshPhone, googleSignIn, uidForPhone, verifyPhone } from "./helpers";
+import { adminDb, CODES, completeProfile, freshAccount, freshPhone, googleSignIn, uidForPhone, verifyPhone } from "./helpers";
 
 test("a new parent joins from a WhatsApp link, comes back later, and joins a second grade", async ({ page }) => {
   const parent = freshAccount("Thandi Parent");
@@ -28,7 +28,9 @@ test("a new parent joins from a WhatsApp link, comes back later, and joins a sec
   });
   expect(member).not.toHaveProperty("phone");
 
+  // New members go on to profile setup (§5.4) before reaching the app.
   await page.getByRole("button", { name: "Continue" }).click();
+  await completeProfile(page, { pin: { lat: -33.975, lng: 25.59 } });
   await expect(page.getByTestId("member-home")).toContainText("Member of 1 pod");
 
   // The session survives a reload.
@@ -45,6 +47,7 @@ test("a new parent joins from a WhatsApp link, comes back later, and joins a sec
   await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
   await expect(page.getByTestId("pod-line")).toHaveText("Victoria Park High School — Grade 9");
   expect((await db.doc(`pods/pod-g9/members/${uid}`).get()).get("viaCode")).toBe("dev-pod-g9");
+  // The profile came along with the new membership, so no second setup.
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByTestId("member-home")).toContainText("Member of 2 pods");
 

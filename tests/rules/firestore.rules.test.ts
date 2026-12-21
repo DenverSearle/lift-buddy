@@ -53,9 +53,15 @@ function member(uid: string, extra: Record<string, unknown> = {}) {
     viaCode: "code-1",
     joinedAt: Timestamp.fromMillis(0),
     lastConfirmedAt: Timestamp.fromMillis(0),
+    consentAt: Timestamp.fromMillis(0),
+    consentVersion: "privacy-test",
     ...extra,
   };
 }
+
+// A member as redeemInvite creates them: nothing but a name, no consent yet.
+const freshMember = (uid: string) =>
+  member(uid, { areaLabel: null, location: null, car: null, children: [], consentAt: null, consentVersion: null });
 
 function listing(uid: string, extra: Record<string, unknown> = {}) {
   return {
@@ -93,6 +99,7 @@ beforeEach(async () => {
     await setDoc(memberRef(db, G9, "carol"), member("carol", { children: [{ grade: "9" }], invitedBy: "carol", viaCode: "code-9" }));
     await setDoc(memberRef(db, G8, "dave"), member("dave", { children: [{ grade: "8" }, { grade: "9" }] }));
     await setDoc(memberRef(db, G9, "dave"), member("dave", { children: [{ grade: "8" }, { grade: "9" }], invitedBy: "carol", viaCode: "code-9" }));
+    await setDoc(memberRef(db, G8, "erin"), freshMember("erin"));
     await setDoc(doc(db, "memberContacts", "bob"), { phone: "+27820000002" });
     await setDoc(listingRef(db, G8, "bob-1"), { ...listing("bob"), updatedAt: Timestamp.fromMillis(0) });
     await setDoc(listingRef(db, G9, "carol-1"), { ...listing("carol"), updatedAt: Timestamp.fromMillis(0) });
@@ -217,6 +224,32 @@ describe("members: writes", () => {
   it("lastConfirmedAt can only be stamped with the server time", async () => {
     await assertSucceeds(updateDoc(memberRef(as("bob"), G8, "bob"), { lastConfirmedAt: serverTimestamp() }));
     await assertFails(updateDoc(memberRef(as("bob"), G8, "bob"), { lastConfirmedAt: Timestamp.fromMillis(Date.now() + 365 * 86_400_000) }));
+  });
+});
+
+describe("members: POPIA consent", () => {
+  const profile = { areaLabel: "Walmer", location: { lat: -33.98, lng: 25.58 }, children: [{ grade: "8" }] };
+
+  it("a new member can't store location, children or car before consenting", async () => {
+    const erin = memberRef(as("erin"), G8, "erin");
+    await assertFails(updateDoc(erin, { location: { lat: -33.98, lng: 25.58 } }));
+    await assertFails(updateDoc(erin, { children: [{ grade: "8" }] }));
+    await assertFails(updateDoc(erin, { areaLabel: "Walmer" }));
+    await assertFails(updateDoc(erin, { car: { make: "VW", model: "Polo", colour: "Red", plate: "x" } }));
+    await assertSucceeds(updateDoc(erin, { displayName: "Erin E" }));
+  });
+  it("consent and profile can be saved together, stamped with server time", async () => {
+    await assertSucceeds(updateDoc(memberRef(as("erin"), G8, "erin"), { ...profile, consentAt: serverTimestamp(), consentVersion: "privacy-v1" }));
+  });
+  it("consent can't be back-dated, versionless-changed or cleared", async () => {
+    const erin = memberRef(as("erin"), G8, "erin");
+    await assertFails(updateDoc(erin, { ...profile, consentAt: Timestamp.fromMillis(0), consentVersion: "privacy-v1" }));
+    await assertFails(updateDoc(memberRef(as("bob"), G8, "bob"), { consentVersion: "privacy-v2" }));
+    await assertFails(updateDoc(memberRef(as("bob"), G8, "bob"), { consentAt: null }));
+  });
+  it("consent fields must be the right types", async () => {
+    await assertFails(updateDoc(memberRef(as("erin"), G8, "erin"), { ...profile, consentAt: serverTimestamp(), consentVersion: "" }));
+    await assertFails(updateDoc(memberRef(as("erin"), G8, "erin"), { ...profile, consentAt: serverTimestamp(), consentVersion: 42 }));
   });
 });
 

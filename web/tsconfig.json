@@ -11,7 +11,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client", "vite-plugin-pwa/client", "node"]
+    "types": ["vite/client", "vite-plugin-pwa/client", "node", "google.maps"]
   },
   "include": ["src", "e2e", "scripts", "vite.config.ts", "playwright.config.ts", "pwa-assets.config.ts"]
 }

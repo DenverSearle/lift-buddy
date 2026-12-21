@@ -100,11 +100,22 @@ export interface Caller {
   displayName: string;
 }
 
-/** Profile fields a member edits themselves, shared across their pods. */
-const PROFILE_FIELDS = ["displayName", "areaLabel", "location", "car", "children"] as const;
+/**
+ * Profile fields a member edits themselves, shared across their pods. Consent
+ * is per person, so it carries over to a further pod along with the profile.
+ */
+const PROFILE_FIELDS = ["displayName", "areaLabel", "location", "car", "children", "consentAt", "consentVersion"] as const;
 
 function emptyProfile(caller: Caller) {
-  return { displayName: caller.displayName.slice(0, 60), areaLabel: null, location: null, car: null, children: [] };
+  return {
+    displayName: caller.displayName.slice(0, 60),
+    areaLabel: null,
+    location: null,
+    car: null,
+    children: [],
+    consentAt: null,
+    consentVersion: null,
+  };
 }
 
 function copyProfile(doc: QueryDocumentSnapshot) {

@@ -109,6 +109,8 @@ pods/{podId}/members/{uid}         // one doc per pod the parent belongs to
   viaCode:       codeId | null
   joinedAt:      timestamp
   lastConfirmedAt: timestamp
+  consentAt:     timestamp | null    // POPIA consent, server time (§7)
+  consentVersion: string | null      // privacy notice version agreed to
 
 memberContacts/{uid}               // owner-readable, function-written only
   phone:         E.164, verified

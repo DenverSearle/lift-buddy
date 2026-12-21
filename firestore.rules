@@ -72,14 +72,26 @@ service cloud.firestore {
     function validMemberUpdate() {
       let d = request.resource.data;
       let changed = d.diff(resource.data).affectedKeys();
-      return changed.hasOnly(['displayName', 'areaLabel', 'location', 'car', 'children', 'lastConfirmedAt'])
+      return changed.hasOnly(['displayName', 'areaLabel', 'location', 'car', 'children', 'lastConfirmedAt', 'consentAt', 'consentVersion'])
         && isShortString(d.displayName, 1, 60)
         && (d.areaLabel == null || isShortString(d.areaLabel, 1, 60))
         && validLocation(d.location)
         && validCar(d.car)
         && validChildren(d.children)
         // Re-confirmation can only be stamped "now", never back- or forward-dated.
-        && (!('lastConfirmedAt' in changed) || d.lastConfirmedAt == request.time);
+        && (!('lastConfirmedAt' in changed) || d.lastConfirmedAt == request.time)
+        && validConsent(d, changed);
+    }
+
+    // POPIA (SPEC §7): consent is captured with a server timestamp and the
+    // privacy-notice version agreed to. It can't be back-dated or cleared from
+    // the client (withdrawal is account deletion), and no location, children
+    // or car may be stored before it exists.
+    function validConsent(d, changed) {
+      let consented = d.get('consentAt', null) != null;
+      return (!('consentAt' in changed) || d.consentAt == request.time)
+        && (!('consentVersion' in changed) || ('consentAt' in changed && isShortString(d.consentVersion, 1, 40)))
+        && (consented || (d.areaLabel == null && d.location == null && d.car == null && d.children.size() == 0));
     }
 
     // ---------- listing validation ----------

@@ -65,3 +65,47 @@ export async function uidForPhone(e164: string): Promise<string> {
   expect(snap.size).toBe(1);
   return snap.docs[0].id;
 }
+
+/** A brand-new parent joins a pod through the full code → Google → OTP flow. */
+export async function joinNewParent(page: Page, code: string, name: string) {
+  const account = freshAccount(name);
+  const phone = freshPhone();
+  await page.goto(`/join/${code}`);
+  await googleSignIn(page, page.getByRole("button", { name: "Continue with Google" }), account);
+  await verifyPhone(page, phone);
+  await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+  return { account, phone, uid: await uidForPhone(phone.e164) };
+}
+
+export interface ProfileInput {
+  pin: { lat: number; lng: number };
+  suburb?: string;
+  grades?: string[];
+  car?: { make: string; model: string; colour: string; plate: string };
+}
+
+/** Place the pin with the dev picker (no Maps key in tests). */
+export async function placePin(page: Page, pin: { lat: number; lng: number }) {
+  await page.getByLabel("Latitude").fill(String(pin.lat));
+  await page.getByLabel("Longitude").fill(String(pin.lng));
+}
+
+export async function completeProfile(page: Page, input: ProfileInput) {
+  await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
+  await placePin(page, input.pin);
+  await page.getByLabel("Suburb").selectOption(input.suburb ?? "Walmer");
+  const grades = input.grades ?? ["8"];
+  for (const [i, g] of grades.entries()) {
+    if (i > 0) await page.getByRole("button", { name: "Add another child" }).click();
+    await page.getByLabel(`Child ${i + 1}`, { exact: true }).selectOption(g);
+  }
+  if (input.car) {
+    await page.getByLabel("Make").fill(input.car.make);
+    await page.getByLabel("Model").fill(input.car.model);
+    await page.getByLabel("Colour").fill(input.car.colour);
+    await page.getByLabel("Number plate").fill(input.car.plate);
+  }
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByTestId("member-home")).toBeVisible();
+}

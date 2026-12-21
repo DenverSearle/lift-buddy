@@ -38,7 +38,9 @@ npm run build      # functions -> functions/lib, web -> web/dist
 
 `npm run dev` prints dev invite links such as http://localhost:5173/join/VPHS-G8-7X2MPQ.
 The emulator's Google sign-in is a fake account picker, and SMS codes appear in the
-Emulator UI (http://127.0.0.1:4000/auth) instead of being sent. End-to-end tests use the
+Emulator UI (http://127.0.0.1:4000/auth) instead of being sent. Without
+`VITE_GOOGLE_MAPS_API_KEY` (see `web/.env.example`), the profile screen's map is replaced
+by latitude/longitude inputs, which is also what the end-to-end tests use. End-to-end tests use the
 Edge that ships with Windows; set `PW_CHANNEL=chrome` (or another channel) elsewhere.
 
 `.firebaserc` points at `demo-lift-buddy`, a demo project ID that only works with

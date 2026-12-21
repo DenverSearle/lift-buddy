@@ -1,10 +1,11 @@
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { auth } from "../firebase";
 import { joinErrorMessage } from "../join/errors";
 import { Layout } from "../Layout";
-import { useSession } from "../session";
+import { isProfileComplete } from "../profile/member";
+import { currentProfile, useSession } from "../session";
 
 /**
  * "/": returning parents sign in here and go straight to their pod; only
@@ -78,15 +79,19 @@ export function HomePage() {
     );
   }
 
-  // Placeholder until profile setup (build step 5) and the directory (step 7) exist.
+  const profile = currentProfile(memberships!)!;
+  if (!isProfileComplete(profile)) return <Navigate to="/profile" replace />;
+
+  // Placeholder until the directory (build step 7) exists.
   return (
     <Layout>
       <div className="stack" data-testid="member-home">
-        <h1>You're in</h1>
+        <h1>Hi {profile.displayName}</h1>
         <p>
-          Member of {memberships!.length} pod{memberships!.length === 1 ? "" : "s"}. Profile setup and the directory come
+          Member of {memberships!.length} pod{memberships!.length === 1 ? "" : "s"}. The directory of parents near you comes
           next.
         </p>
+        <Link to="/profile">Edit your profile</Link>
         <Link to="/join" className="muted small">
           Join another grade's pod
         </Link>
