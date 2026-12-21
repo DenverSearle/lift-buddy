@@ -31,7 +31,7 @@ test("a new parent joins from a WhatsApp link, comes back later, and joins a sec
   // New members go on to profile setup (§5.4) before reaching the app.
   await page.getByRole("button", { name: "Continue" }).click();
   await completeProfile(page, { pin: { lat: -33.975, lng: 25.59 } });
-  await expect(page.getByTestId("member-home")).toContainText("Member of 1 pod");
+  await expect(page.getByTestId("directory-pods")).toHaveText("From your Grade 8 pod");
 
   // The session survives a reload.
   await page.reload();
@@ -40,7 +40,7 @@ test("a new parent joins from a WhatsApp link, comes back later, and joins a sec
   // Returning user: sign out, sign back in, straight to the app with no code.
   await page.getByRole("button", { name: "Sign out" }).click();
   await googleSignIn(page, page.getByRole("button", { name: "Sign in with Google" }), parent, true);
-  await expect(page.getByTestId("member-home")).toContainText("Member of 1 pod");
+  await expect(page.getByTestId("directory-pods")).toHaveText("From your Grade 8 pod");
 
   // A second grade's pod: already signed in and verified, so no Google or OTP step.
   await page.goto(`/join/${CODES.g9}`);
@@ -49,7 +49,7 @@ test("a new parent joins from a WhatsApp link, comes back later, and joins a sec
   expect((await db.doc(`pods/pod-g9/members/${uid}`).get()).get("viaCode")).toBe("dev-pod-g9");
   // The profile came along with the new membership, so no second setup.
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByTestId("member-home")).toContainText("Member of 2 pods");
+  await expect(page.getByTestId("directory-pods")).toHaveText("From your Grade 8 and Grade 9 pods");
 
   // Opening the same pod's link again is harmless.
   await page.goto(`/join/${CODES.g8}`);

@@ -207,6 +207,8 @@ Contacts, no Calendar, no extras.
 ### 5.6 Directory (home)
 
 - Card list, sorted by distance ascending.
+- Only parents with a listing appear. Paused listings follow the active ones
+  (also by distance), marked *Paused*. A parent in several of your pods appears once.
 - Card shows: name, area label + approximate distance ("±1.2 km"), grade,
   offering/looking badge, days, seats.
 - Toggle to map view.

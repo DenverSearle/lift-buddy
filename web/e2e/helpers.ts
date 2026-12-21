@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, Timestamp } from "firebase-admin/firestore";
 
 export const CODES = { g8: "VPHS-G8-7X2MPQ", g9: "VPHS-G9-4K7RTW" };
 
@@ -108,4 +108,85 @@ export async function completeProfile(page: Page, input: ProfileInput) {
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByTestId("member-home")).toBeVisible();
+}
+
+const TAIL = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+let podSeq = 0;
+
+/** A brand-new pod with its own invite code, so a test sees only the parents it seeds. */
+export async function createPod(podName: string) {
+  const db = adminDb();
+  const id = `${Date.now().toString(36)}${podSeq++}`.toUpperCase().slice(-8);
+  const tail = Array.from({ length: 6 }, () => TAIL[Math.floor(Math.random() * TAIL.length)]).join("");
+  const podId = `pod-e2e-${id.toLowerCase()}`;
+  const code = `E2E-${id}-${tail}`;
+  await db.doc(`pods/${podId}`).set({
+    schoolName: "Victoria Park High School",
+    podName,
+    slug: podId,
+    adminUids: ["seed-admin"],
+    createdAt: Timestamp.now(),
+  });
+  await db.doc(`invites/${podId}`).set({
+    code,
+    podId,
+    type: "pod",
+    createdBy: "seed-admin",
+    maxUses: 25,
+    usedCount: 0,
+    expiresAt: Timestamp.fromMillis(Date.now() + 86_400_000),
+    revokedAt: null,
+    pinnedPhone: null,
+  });
+  return { podId, code };
+}
+
+export interface SeedListing {
+  type: "offering" | "looking" | "both";
+  period: "am" | "pm" | "both";
+  days: string[];
+  seats: number | null;
+  status?: "active" | "paused";
+  note?: string;
+}
+
+/** Put another parent (profile done, optionally with a listing) straight into a pod. */
+export async function seedParent(
+  podId: string,
+  p: {
+    uid?: string;
+    name: string;
+    location: { lat: number; lng: number };
+    area?: string;
+    grades?: string[];
+    listing?: SeedListing;
+  },
+) {
+  const db = adminDb();
+  const uid = p.uid ?? `seed-${p.name.toLowerCase().replace(/\W+/g, "-")}-${Date.now()}`;
+  const now = Timestamp.now();
+  await db.doc(`pods/${podId}/members/${uid}`).set({
+    uid,
+    displayName: p.name,
+    areaLabel: p.area ?? "Walmer",
+    location: p.location,
+    car: null,
+    children: (p.grades ?? ["8"]).map((grade) => ({ grade })),
+    invitedBy: "seed-admin",
+    viaCode: podId,
+    joinedAt: now,
+    lastConfirmedAt: now,
+    consentAt: now,
+    consentVersion: "e2e",
+  });
+  if (p.listing) {
+    await db.doc(`pods/${podId}/listings/${uid}`).set({
+      uid,
+      note: "",
+      status: "active",
+      ...p.listing,
+      updatedAt: now,
+    });
+  }
+  return uid;
 }

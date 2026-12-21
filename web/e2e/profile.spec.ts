@@ -98,7 +98,7 @@ test("a parent in two pods keeps one profile across both", async ({ page }) => {
   await page.goto(`/join/${CODES.g9}`);
   await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByTestId("member-home")).toContainText("Member of 2 pods");
+  await expect(page.getByTestId("directory-pods")).toHaveText("From your Grade 8 and Grade 9 pods");
 
   await page.getByRole("link", { name: "Edit your profile" }).click();
   await page.getByLabel("Your name").fill("Sam T");

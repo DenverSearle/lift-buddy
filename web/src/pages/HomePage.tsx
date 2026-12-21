@@ -2,6 +2,8 @@ import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
 import type { ListingDoc } from "../listing/listing";
+import { Directory } from "../directory/DirectorySection";
+import { shouldNudgeToPost } from "../directory/directory";
 import { auth } from "../firebase";
 import { joinErrorMessage } from "../join/errors";
 import { Layout } from "../Layout";
@@ -86,30 +88,37 @@ export function HomePage() {
   const profile = currentProfile(memberships!)!;
   if (!isProfileComplete(profile)) return <Navigate to="/profile" replace />;
 
-  // Placeholder until the directory (build step 7) exists.
+  // Browsing is never gated on posting; the nudge only grows after ~2 days (SPEC §5.6).
+  const firstJoined = Math.min(...memberships!.map((m) => m.data.joinedAt?.toMillis() ?? Date.now()));
+  const nudge = shouldNudgeToPost(firstJoined, Date.now());
+
   return (
     <Layout>
       <div className="stack" data-testid="member-home">
         <h1>Hi {profile.displayName}</h1>
-        <p>
-          Member of {memberships!.length} pod{memberships!.length === 1 ? "" : "s"}. The directory of parents near you comes
-          next.
-        </p>
-        <MyListingSummary listing={listing} />
-        <Link to="/profile">Edit your profile</Link>
-        <Link to="/join" className="muted small">
-          Join another grade's pod
-        </Link>
-        <button type="button" className="link" onClick={() => signOut(auth)}>
-          Sign out
-        </button>
+        <MyListingSummary listing={listing} nudge={nudge} />
+        <Directory uid={user.uid} myLocation={profile.location} memberships={memberships!} />
+        <nav className="stack-tight account-links" aria-label="Account">
+          <Link to="/profile">Edit your profile</Link>
+          <Link to="/join">Join another grade's pod</Link>
+          <button type="button" className="link" onClick={() => signOut(auth)}>
+            Sign out
+          </button>
+        </nav>
       </div>
     </Layout>
   );
 }
 
-function MyListingSummary({ listing }: { listing: ListingDoc | null | undefined }) {
+function MyListingSummary({ listing, nudge }: { listing: ListingDoc | null | undefined; nudge: boolean }) {
   if (listing === undefined) return null;
+  if (listing === null && !nudge) {
+    return (
+      <p className="muted small" data-testid="my-listing">
+        Just looking for now? That's fine. <Link to="/listing">Post your lift times</Link> when you're ready.
+      </p>
+    );
+  }
   if (listing === null) {
     return (
       <div className="summary" data-testid="my-listing">
@@ -123,6 +132,7 @@ function MyListingSummary({ listing }: { listing: ListingDoc | null | undefined 
   const d = describeListing(listing);
   return (
     <div className="summary" data-testid="my-listing">
+      <p className="muted small">Your listing</p>
       <p className="badge">{d.badge}</p>
       <p>{d.when}</p>
       {d.seats && <p>{d.seats}</p>}

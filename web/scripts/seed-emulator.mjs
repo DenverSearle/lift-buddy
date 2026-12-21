@@ -42,8 +42,48 @@ export async function seedEmulator() {
   return DEV_CODES;
 }
 
+// Made-up parents for local dev only (not used by the tests), so the
+// directory has something to show. Points sit around the school.
+const DEMO_PARENTS = [
+  ["Thandi Mokoena", "Walmer", [-33.9705, 25.5872], ["8"], { type: "offering", period: "am", days: ["mon", "wed", "fri"], seats: 3, note: "Leaving Walmer around 06:50." }],
+  ["Lerato Dlamini", "Mill Park", [-33.9612, 25.5803], ["8", "10"], { type: "both", period: "both", days: ["mon", "tue", "wed", "thu", "fri"], seats: 2, note: "" }],
+  ["Pieter van Wyk", "Lorraine", [-33.9951, 25.5389], ["8"], { type: "looking", period: "pm", days: ["tue", "thu"], seats: null, note: "Sport on Tuesdays and Thursdays." }],
+  ["Ayesha Patel", "Framesby", [-33.9534, 25.5397], ["8"], { type: "offering", period: "pm", days: ["mon", "tue"], seats: 1, note: "" }],
+  ["Johan Botha", "Summerstrand", [-34.0021, 25.6602], ["8"], { type: "looking", period: "am", days: ["wed"], seats: null, note: "" }],
+  ["Pat Naidoo", "Walmer", [-33.9801, 25.5905], ["8"], { type: "offering", period: "am", days: ["mon"], seats: 1, note: "Our club is full for now.", status: "paused" }],
+  ["Sam Newcomer", "Newton Park", [-33.9489, 25.5652], ["8"], null],
+];
+
+export async function seedDemoParents(podId = "pod-g8") {
+  const db = getFirestore();
+  const now = Timestamp.now();
+  for (const [i, [name, area, [lat, lng], grades, listing]] of DEMO_PARENTS.entries()) {
+    const uid = `demo-parent-${i + 1}`;
+    await db.doc(`pods/${podId}/members/${uid}`).set({
+      uid,
+      displayName: name,
+      areaLabel: area,
+      location: { lat, lng },
+      car: { make: "Toyota", model: "Corolla", colour: "White", plate: "DEMO" },
+      children: grades.map((grade) => ({ grade })),
+      invitedBy: "seed-admin",
+      viaCode: `dev-${podId}`,
+      joinedAt: now,
+      lastConfirmedAt: now,
+      consentAt: now,
+      consentVersion: "demo",
+    });
+    if (listing) {
+      await db.doc(`pods/${podId}/listings/${uid}`).set({ uid, status: "active", ...listing, updatedAt: now });
+    }
+  }
+  return DEMO_PARENTS.length;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const codes = await seedEmulator();
+  const demo = await seedDemoParents();
+  console.log(`Added ${demo} sample parents to pod-g8.`);
   console.log("Seeded emulator. Dev invite codes:");
   for (const [pod, code] of Object.entries(codes)) {
     console.log(`  ${pod}: ${code}  ->  http://localhost:5173/join/${code}`);
