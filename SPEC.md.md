@@ -115,7 +115,7 @@ pods/{podId}/members/{uid}         // one doc per pod the parent belongs to
 memberContacts/{uid}               // owner-readable, function-written only
   phone:         E.164, verified
 
-pods/{podId}/listings/{listingId}
+pods/{podId}/listings/{uid}       // one per member per pod, same in each pod
   uid:           string
   type:          "offering" | "looking" | "both"
   period:        "am" | "pm" | "both"

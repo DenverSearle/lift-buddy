@@ -101,8 +101,8 @@ beforeEach(async () => {
     await setDoc(memberRef(db, G9, "dave"), member("dave", { children: [{ grade: "8" }, { grade: "9" }], invitedBy: "carol", viaCode: "code-9" }));
     await setDoc(memberRef(db, G8, "erin"), freshMember("erin"));
     await setDoc(doc(db, "memberContacts", "bob"), { phone: "+27820000002" });
-    await setDoc(listingRef(db, G8, "bob-1"), { ...listing("bob"), updatedAt: Timestamp.fromMillis(0) });
-    await setDoc(listingRef(db, G9, "carol-1"), { ...listing("carol"), updatedAt: Timestamp.fromMillis(0) });
+    await setDoc(listingRef(db, G8, "bob"), { ...listing("bob"), updatedAt: Timestamp.fromMillis(0) });
+    await setDoc(listingRef(db, G9, "carol"), { ...listing("carol"), updatedAt: Timestamp.fromMillis(0) });
     await setDoc(doc(db, "invites", "code-1"), { code: "VPHS-G8-7X2MPQ", podId: G8, type: "pod", createdBy: "alice", maxUses: 25, usedCount: 1, expiresAt: Timestamp.fromMillis(Date.now() + 86_400_000), revokedAt: null, pinnedPhone: null });
     await setDoc(doc(db, "contactEvents", "ev-1"), { fromUid: "alice", toUid: "bob", podId: G8, createdAt: Timestamp.fromMillis(0) });
     await setDoc(doc(db, "rateLimits", "ip_x"), { attempts: 1 });
@@ -145,7 +145,7 @@ describe("members: reads", () => {
   it("a removed member loses access to that pod immediately", async () => {
     await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "pods", G8, "members", "bob")));
     await assertFails(getDoc(memberRef(as("bob"), G8, "alice")));
-    await assertFails(getDoc(listingRef(as("bob"), G8, "bob-1")));
+    await assertFails(getDoc(listingRef(as("bob"), G8, "bob")));
   });
 });
 
@@ -266,45 +266,62 @@ describe("memberContacts (phone numbers)", () => {
 
 describe("listings", () => {
   it("same-pod members can read listings", async () => {
-    await assertSucceeds(getDoc(listingRef(as("alice"), G8, "bob-1")));
+    await assertSucceeds(getDoc(listingRef(as("alice"), G8, "bob")));
     await assertSucceeds(getDocs(listings(as("alice"), G8)));
   });
   it("cross-pod reads are impossible", async () => {
-    await assertFails(getDoc(listingRef(as("carol"), G8, "bob-1")));
+    await assertFails(getDoc(listingRef(as("carol"), G8, "bob")));
     await assertFails(getDocs(listings(as("carol"), G8)));
-    await assertFails(getDoc(listingRef(as("outsider"), G8, "bob-1")));
+    await assertFails(getDoc(listingRef(as("outsider"), G8, "bob")));
   });
-  it("a member can create their own listing in their own pod", async () => {
-    await assertSucceeds(addDoc(listings(as("alice"), G8), listing("alice")));
-    await assertSucceeds(addDoc(listings(as("alice"), G8), listing("alice", { type: "looking", seats: null })));
-    await assertSucceeds(addDoc(listings(as("dave"), G9), listing("dave")));
+  it("a member can post their own listing in their own pods", async () => {
+    await assertSucceeds(setDoc(listingRef(as("alice"), G8, "alice"), listing("alice")));
+    await assertSucceeds(setDoc(listingRef(as("alice"), G8, "alice"), listing("alice", { type: "looking", seats: null })));
+    await assertSucceeds(setDoc(listingRef(as("dave"), G8, "dave"), listing("dave", { type: "both", seats: 3 })));
+    await assertSucceeds(setDoc(listingRef(as("dave"), G9, "dave"), listing("dave", { type: "both", seats: 3 })));
   });
-  it("can't create a listing for someone else or in a pod you're not in", async () => {
-    await assertFails(addDoc(listings(as("alice"), G8), listing("bob")));
-    await assertFails(addDoc(listings(as("alice"), G9), listing("alice")));
-    await assertFails(addDoc(listings(as("outsider"), G8), listing("outsider")));
+  it("a listing lives under its owner's uid: one per member per pod", async () => {
+    await assertFails(setDoc(listingRef(as("alice"), G8, "alice-2"), listing("alice")));
+    await assertFails(addDoc(listings(as("alice"), G8), listing("alice")));
+  });
+  it("can't post a listing for someone else or in a pod you're not in", async () => {
+    await assertFails(setDoc(listingRef(as("alice"), G8, "bob"), listing("bob")));
+    await assertFails(setDoc(listingRef(as("alice"), G8, "alice"), listing("bob")));
+    await assertFails(setDoc(listingRef(as("alice"), G9, "alice"), listing("alice")));
+    await assertFails(setDoc(listingRef(as("outsider"), G8, "outsider"), listing("outsider")));
+  });
+  it("can't post a listing before consenting", async () => {
+    await assertFails(setDoc(listingRef(as("erin"), G8, "erin"), listing("erin")));
   });
   it("validates listing fields", async () => {
-    const col = listings(as("alice"), G8);
-    await assertFails(addDoc(col, listing("alice", { note: "x".repeat(141) })));
-    await assertFails(addDoc(col, listing("alice", { type: "looking", seats: 2 })));
-    await assertFails(addDoc(col, listing("alice", { days: ["sat"] })));
-    await assertFails(addDoc(col, listing("alice", { days: ["mon", "mon"] })));
-    await assertFails(addDoc(col, listing("alice", { days: [] })));
-    await assertFails(addDoc(col, listing("alice", { status: "deleted" })));
-    await assertFails(addDoc(col, listing("alice", { updatedAt: Timestamp.fromMillis(0) })));
-    await assertFails(addDoc(col, listing("alice", { phone: "+27820000001" })));
+    const mine = listingRef(as("alice"), G8, "alice");
+    await assertFails(setDoc(mine, listing("alice", { note: "x".repeat(141) })));
+    await assertFails(setDoc(mine, listing("alice", { type: "looking", seats: 2 })));
+    await assertFails(setDoc(mine, listing("alice", { seats: 9 })));
+    await assertFails(setDoc(mine, listing("alice", { seats: 1.5 })));
+    await assertFails(setDoc(mine, listing("alice", { type: "lifts" })));
+    await assertFails(setDoc(mine, listing("alice", { period: "night" })));
+    await assertFails(setDoc(mine, listing("alice", { days: ["sat"] })));
+    await assertFails(setDoc(mine, listing("alice", { days: ["mon", "mon"] })));
+    await assertFails(setDoc(mine, listing("alice", { days: [] })));
+    await assertFails(setDoc(mine, listing("alice", { status: "deleted" })));
+    await assertFails(setDoc(mine, listing("alice", { updatedAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(mine, listing("alice", { phone: "+27820000001" })));
+    await assertSucceeds(setDoc(mine, listing("alice", { note: "x".repeat(140), seats: null })));
+  });
+  it("owner can edit their listing", async () => {
+    await assertSucceeds(updateDoc(listingRef(as("bob"), G8, "bob"), { type: "looking", seats: null, days: ["tue"], updatedAt: serverTimestamp() }));
   });
   it("owner can pause their listing", async () => {
-    await assertSucceeds(updateDoc(listingRef(as("bob"), G8, "bob-1"), { status: "paused", updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(listingRef(as("bob"), G8, "bob"), { status: "paused", updatedAt: serverTimestamp() }));
   });
   it("can't edit someone else's listing or reassign it", async () => {
-    await assertFails(updateDoc(listingRef(as("alice"), G8, "bob-1"), { status: "paused", updatedAt: serverTimestamp() }));
-    await assertFails(updateDoc(listingRef(as("bob"), G8, "bob-1"), { uid: "alice", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(listingRef(as("alice"), G8, "bob"), { status: "paused", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(listingRef(as("bob"), G8, "bob"), { uid: "alice", updatedAt: serverTimestamp() }));
   });
   it("only the owner can delete a listing", async () => {
-    await assertFails(deleteDoc(listingRef(as("alice"), G8, "bob-1")));
-    await assertSucceeds(deleteDoc(listingRef(as("bob"), G8, "bob-1")));
+    await assertFails(deleteDoc(listingRef(as("alice"), G8, "bob")));
+    await assertSucceeds(deleteDoc(listingRef(as("bob"), G8, "bob")));
   });
 });
 

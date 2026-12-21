@@ -49,9 +49,10 @@ the emulators and can't be deployed. Replace it with the real project ID before 
 ## Data notes
 
 - Memberships and listings live under their pod: `pods/{podId}/members/{uid}` and
-  `pods/{podId}/listings/{id}`. A parent can be in several pods; find yours with
+  `pods/{podId}/listings/{uid}` (one listing per member, the same in each pod). A parent can be in several pods; find yours with
   `collectionGroup('members').where('uid', '==', myUid)`.
-- Profile edits must update every one of the parent's membership docs (batched write).
+- Profile and listing edits must update every one of the parent's pods (batched write);
+  joining another pod copies both across.
 - Phone numbers live in `memberContacts/{uid}` (owner-readable, function-written), not on
   membership docs. Those are readable by the whole pod and rules can't hide one field.
 - Membership creation, invites, contact events, pod admin actions and account deletion are

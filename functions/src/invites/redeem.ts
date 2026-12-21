@@ -122,9 +122,17 @@ function copyProfile(doc: QueryDocumentSnapshot) {
   return Object.fromEntries(PROFILE_FIELDS.map((f) => [f, doc.get(f) ?? null]));
 }
 
-function latestMembership(docs: QueryDocumentSnapshot[]) {
-  const confirmed = (d: QueryDocumentSnapshot) => (d.get("lastConfirmedAt") as Timestamp | undefined)?.toMillis() ?? 0;
-  return docs.reduce((a, b) => (confirmed(b) > confirmed(a) ? b : a));
+function latestBy(docs: QueryDocumentSnapshot[], field: string) {
+  const at = (d: QueryDocumentSnapshot) => (d.get(field) as Timestamp | undefined)?.toMillis() ?? 0;
+  return docs.reduce((a, b) => (at(b) > at(a) ? b : a));
+}
+
+const latestMembership = (docs: QueryDocumentSnapshot[]) => latestBy(docs, "lastConfirmedAt");
+
+const LISTING_FIELDS = ["uid", "type", "period", "days", "seats", "note", "status"] as const;
+
+function copyListing(doc: QueryDocumentSnapshot) {
+  return Object.fromEntries(LISTING_FIELDS.map((f) => [f, doc.get(f) ?? null]));
 }
 
 /**
@@ -154,6 +162,7 @@ export async function redeemInviteCore(db: Firestore, caller: Caller, data: unkn
     // transactions contend on it and the second one sees the first's write.
     const memberSnap = await tx.get(memberRef);
     const existing = await tx.get(db.collectionGroup("members").where("uid", "==", caller.uid));
+    const listings = await tx.get(db.collectionGroup("listings").where("uid", "==", caller.uid));
 
     // 3. Not already a member of this pod.
     if (memberSnap.exists) {
@@ -180,6 +189,13 @@ export async function redeemInviteCore(db: Firestore, caller: Caller, data: unkn
     });
     // The phone lives apart from the membership docs, which the whole pod can read.
     tx.set(db.collection("memberContacts").doc(caller.uid), { phone: caller.phone });
+    // Their lift times come along too: a parent posts one listing for all their pods.
+    if (!listings.empty) {
+      tx.set(db.collection("pods").doc(invite.podId).collection("listings").doc(caller.uid), {
+        ...copyListing(latestBy(listings.docs, "updatedAt")),
+        updatedAt: now,
+      });
+    }
 
     const usedCount = invite.usedCount + 1;
     tx.update(inviteRef, {

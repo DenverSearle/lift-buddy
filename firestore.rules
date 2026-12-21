@@ -134,16 +134,27 @@ service cloud.firestore {
         allow update: if signedIn() && request.auth.uid == uid && validMemberUpdate();
       }
 
+      // One listing per member per pod, stored under their uid ("My listing",
+      // SPEC §5.8). Posting needs POPIA consent on the membership first.
       match /listings/{listingId} {
+        function hasConsented() {
+          return get(/databases/$(database)/documents/pods/$(podId)/members/$(request.auth.uid))
+            .data.get('consentAt', null) != null;
+        }
+
         allow read: if isPodMember();
 
         allow create: if isPodMember()
+          && listingId == request.auth.uid
           && request.resource.data.uid == request.auth.uid
+          && hasConsented()
           && validListing(request.resource.data);
 
         allow update: if isPodMember()
+          && listingId == request.auth.uid
           && resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
+          && hasConsented()
           && validListing(request.resource.data);
 
         allow delete: if signedIn() && resource.data.uid == request.auth.uid;

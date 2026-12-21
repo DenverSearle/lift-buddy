@@ -1,9 +1,12 @@
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
+import type { ListingDoc } from "../listing/listing";
 import { auth } from "../firebase";
 import { joinErrorMessage } from "../join/errors";
 import { Layout } from "../Layout";
+import { describeListing } from "../listing/listing";
+import { useMyListing } from "../listing/useMyListing";
 import { isProfileComplete } from "../profile/member";
 import { currentProfile, useSession } from "../session";
 
@@ -13,6 +16,7 @@ import { currentProfile, useSession } from "../session";
  */
 export function HomePage() {
   const { user, memberships } = useSession();
+  const { listing } = useMyListing(user?.uid, memberships);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -91,6 +95,7 @@ export function HomePage() {
           Member of {memberships!.length} pod{memberships!.length === 1 ? "" : "s"}. The directory of parents near you comes
           next.
         </p>
+        <MyListingSummary listing={listing} />
         <Link to="/profile">Edit your profile</Link>
         <Link to="/join" className="muted small">
           Join another grade's pod
@@ -100,5 +105,29 @@ export function HomePage() {
         </button>
       </div>
     </Layout>
+  );
+}
+
+function MyListingSummary({ listing }: { listing: ListingDoc | null | undefined }) {
+  if (listing === undefined) return null;
+  if (listing === null) {
+    return (
+      <div className="summary" data-testid="my-listing">
+        <p>Post your lift times so parents nearby can see whether they fit with theirs.</p>
+        <Link to="/listing" className="button primary">
+          Post your lift times
+        </Link>
+      </div>
+    );
+  }
+  const d = describeListing(listing);
+  return (
+    <div className="summary" data-testid="my-listing">
+      <p className="badge">{d.badge}</p>
+      <p>{d.when}</p>
+      {d.seats && <p>{d.seats}</p>}
+      {listing.note && <p className="muted small">“{listing.note}”</p>}
+      <Link to="/listing">Edit your listing</Link>
+    </div>
   );
 }

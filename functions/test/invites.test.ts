@@ -229,6 +229,32 @@ describe("redeemInvite: redemption", () => {
     expect(await memberCount()).toBe(0);
   });
 
+  it("copies the parent's listing into a new pod, and doesn't invent one", async () => {
+    await seed();
+    await seed({ code: G9_CODE, podId: "pod-g9", createdBy: "admin-2" }, "code-9");
+    const withListing = { uid: "parent-1", phone: "+27821234567" };
+    const without = { uid: "parent-2", phone: "+27827654321" };
+    await handleRedeemInvite(db, userReq(CODE, withListing), NOW);
+    await handleRedeemInvite(db, userReq(CODE, without), NOW);
+    const posted = {
+      uid: "parent-1",
+      type: "offering",
+      period: "am",
+      days: ["mon", "wed"],
+      seats: 2,
+      note: "Leaving Walmer around 06:50",
+      status: "paused",
+    };
+    await db.doc("pods/pod-g8/listings/parent-1").set({ ...posted, updatedAt: Timestamp.fromMillis(NOW) });
+
+    const later = NOW + DAY;
+    await handleRedeemInvite(db, userReq(G9_CODE, withListing), later);
+    await handleRedeemInvite(db, userReq(G9_CODE, without), later);
+
+    expect((await db.doc("pods/pod-g9/listings/parent-1").get()).data()).toEqual({ ...posted, updatedAt: Timestamp.fromMillis(later) });
+    expect((await db.doc("pods/pod-g9/listings/parent-2").get()).exists).toBe(false);
+  });
+
   it("refuses unknown codes", async () => {
     await seed();
     await expectError(handleRedeemInvite(db, userReq(WRONG), NOW), "not-found", "not-found");
