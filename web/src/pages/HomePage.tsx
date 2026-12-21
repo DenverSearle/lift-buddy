@@ -1,0 +1,99 @@
+import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { useState } from "react";
+import { Link } from "react-router";
+import { auth } from "../firebase";
+import { joinErrorMessage } from "../join/errors";
+import { Layout } from "../Layout";
+import { useSession } from "../session";
+
+/**
+ * "/": returning parents sign in here and go straight to their pod; only
+ * genuinely new parents need a code (SPEC §6, returning users).
+ */
+export function HomePage() {
+  const { user, memberships } = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function signIn() {
+    setBusy(true);
+    setError(null);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      setError(joinErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (user === undefined || (user && memberships === undefined)) {
+    return (
+      <Layout>
+        <p className="muted" aria-busy="true">
+          Loading…
+        </p>
+      </Layout>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Layout>
+        <div className="stack">
+          <h1>Lifts with parents near you</h1>
+          <p>Find parents at your school who live nearby and drive at similar times, then sort out lifts together on WhatsApp.</p>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="button" className="primary google" onClick={signIn} disabled={busy}>
+            {busy ? "Signing in…" : "Sign in with Google"}
+          </button>
+          <p className="muted small">
+            New here? <Link to="/join">Join with an invite code</Link> from your grade's WhatsApp group.
+          </p>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (memberships!.length === 0) {
+    return (
+      <Layout>
+        <div className="stack">
+          <h1>You're not in a pod yet</h1>
+          <p>Signed in as {user.email}. To join, use the invite code shared in your grade's WhatsApp group.</p>
+          <Link to="/join" className="button primary">
+            Enter an invite code
+          </Link>
+          <button type="button" className="link" onClick={() => signOut(auth)}>
+            Sign out
+          </button>
+        </div>
+      </Layout>
+    );
+  }
+
+  // Placeholder until profile setup (build step 5) and the directory (step 7) exist.
+  return (
+    <Layout>
+      <div className="stack" data-testid="member-home">
+        <h1>You're in</h1>
+        <p>
+          Member of {memberships!.length} pod{memberships!.length === 1 ? "" : "s"}. Profile setup and the directory come
+          next.
+        </p>
+        <Link to="/join" className="muted small">
+          Join another grade's pod
+        </Link>
+        <button type="button" className="link" onClick={() => signOut(auth)}>
+          Sign out
+        </button>
+      </div>
+    </Layout>
+  );
+}

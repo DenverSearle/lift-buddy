@@ -3,11 +3,14 @@
   "private": true,
   "description": "Lift Buddy: invite-only school lift directory (Firebase project root)",
   "scripts": {
-    "postinstall": "npm install --prefix functions",
-    "build": "npm --prefix functions run build",
-    "test": "firebase emulators:exec --only firestore --project demo-lift-buddy \"npm run test:rules && npm run test:functions\"",
+    "postinstall": "npm install --prefix functions && npm install --prefix web",
+    "build": "npm --prefix functions run build && npm --prefix web run build",
+    "dev": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-lift-buddy --ui \"node web/scripts/seed-emulator.mjs && npm --prefix web run dev\"",
+    "test": "firebase emulators:exec --only firestore --project demo-lift-buddy \"npm run test:rules && npm run test:functions\" && npm run test:web",
     "test:rules": "vitest run --root tests/rules",
     "test:functions": "npm --prefix functions test",
+    "test:web": "npm --prefix web test",
+    "test:e2e": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-lift-buddy \"npm --prefix web run test:e2e\"",
     "emulators": "firebase emulators:start --project demo-lift-buddy"
   },
   "devDependencies": {

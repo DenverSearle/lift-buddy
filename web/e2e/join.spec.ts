@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { adminDb, CODES, freshAccount, freshPhone, googleSignIn, uidForPhone, verifyPhone } from "./helpers";
+
+test("a new parent joins from a WhatsApp link, comes back later, and joins a second grade", async ({ page }) => {
+  const parent = freshAccount("Thandi Parent");
+  const phone = freshPhone();
+
+  // §5.1: the code from the link is checked before sign-in and the pod is shown back.
+  await page.goto(`/join/${CODES.g8}`);
+  await expect(page.getByTestId("pod-line")).toHaveText("Victoria Park High School — Grade 8");
+
+  // §5.2: Google sign-in.
+  await googleSignIn(page, page.getByRole("button", { name: "Continue with Google" }), parent);
+
+  // §5.3: verify the WhatsApp number, then membership is created.
+  await verifyPhone(page, phone);
+  await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+
+  const db = adminDb();
+  const uid = await uidForPhone(phone.e164);
+  const member = (await db.doc(`pods/pod-g8/members/${uid}`).get()).data();
+  expect(member).toMatchObject({
+    uid,
+    displayName: "Thandi Parent",
+    invitedBy: "seed-admin",
+    viaCode: "dev-pod-g8",
+    children: [],
+  });
+  expect(member).not.toHaveProperty("phone");
+
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("member-home")).toContainText("Member of 1 pod");
+
+  // The session survives a reload.
+  await page.reload();
+  await expect(page.getByTestId("member-home")).toBeVisible();
+
+  // Returning user: sign out, sign back in, straight to the app with no code.
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await googleSignIn(page, page.getByRole("button", { name: "Sign in with Google" }), parent, true);
+  await expect(page.getByTestId("member-home")).toContainText("Member of 1 pod");
+
+  // A second grade's pod: already signed in and verified, so no Google or OTP step.
+  await page.goto(`/join/${CODES.g9}`);
+  await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+  await expect(page.getByTestId("pod-line")).toHaveText("Victoria Park High School — Grade 9");
+  expect((await db.doc(`pods/pod-g9/members/${uid}`).get()).get("viaCode")).toBe("dev-pod-g9");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("member-home")).toContainText("Member of 2 pods");
+
+  // Opening the same pod's link again is harmless.
+  await page.goto(`/join/${CODES.g8}`);
+  await expect(page.getByRole("heading", { name: "You're already in" })).toBeVisible();
+});
+
+test("a wrong code fails before sign-in", async ({ page }) => {
+  await page.goto("/join");
+  await page.getByLabel("Invite code").fill("VPHS-G8-ZZZZZZ");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/couldn't find that code/);
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
+
+  await page.getByLabel("Invite code").fill("hello");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/doesn't look like a Lift Buddy code/);
+});
+
+test("a signed-in parent without a pod is sent to the code screen", async ({ page }) => {
+  await page.goto("/");
+  await googleSignIn(page, page.getByRole("button", { name: "Sign in with Google" }), freshAccount("No Pod"));
+  await expect(page.getByRole("heading", { name: "You're not in a pod yet" })).toBeVisible();
+  await page.getByRole("link", { name: "Enter an invite code" }).click();
+  await page.getByLabel("Invite code").fill(CODES.g8);
+  await page.getByRole("button", { name: "Continue" }).click();
+  // Already signed in: goes straight to phone verification.
+  await expect(page.getByRole("heading", { name: "Your WhatsApp number" })).toBeVisible();
+});
+
+test("a number already linked to another Google account is refused", async ({ browser }) => {
+  const phone = freshPhone();
+
+  const first = await browser.newPage();
+  await first.goto(`/join/${CODES.g8}`);
+  await googleSignIn(first, first.getByRole("button", { name: "Continue with Google" }), freshAccount("First Parent"));
+  await verifyPhone(first, phone);
+  await expect(first.getByRole("heading", { name: "You're in" })).toBeVisible();
+
+  const second = await (await browser.newContext()).newPage();
+  await second.goto(`/join/${CODES.g8}`);
+  await googleSignIn(second, second.getByRole("button", { name: "Continue with Google" }), freshAccount("Second Parent"));
+  await expect(second.getByRole("heading", { name: "Your WhatsApp number" })).toBeVisible();
+  await second.getByLabel("WhatsApp number").fill(phone.typed);
+  await second.getByRole("button", { name: "Send code" }).click();
+  // Depending on the backend, the clash shows up when sending or when confirming.
+  const alert = second.getByRole("alert");
+  const otp = second.getByLabel("6-digit code");
+  await expect(alert.or(otp)).toBeVisible();
+  if (await otp.isVisible()) {
+    const res = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/emulator/v1/projects/demo-lift-buddy/verificationCodes`);
+    const codes = ((await res.json()) as { verificationCodes: { phoneNumber: string; code: string }[] }).verificationCodes;
+    await otp.fill(codes.filter((c) => c.phoneNumber === phone.e164).at(-1)!.code);
+    await second.getByRole("button", { name: "Confirm" }).click();
+  }
+  await expect(alert).toHaveText(/already linked to a different Google account/);
+  await expect(second.getByRole("heading", { name: "You're in" })).toHaveCount(0);
+});

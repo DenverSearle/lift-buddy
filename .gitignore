@@ -6,5 +6,10 @@ firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
 .firebase/
-.env*
+.env
+.env.local
+.env.*.local
 *.local
+web/test-results/
+web/playwright-report/
+web/dev-dist/

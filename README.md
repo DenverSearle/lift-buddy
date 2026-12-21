@@ -16,7 +16,12 @@ functions/               Cloud Functions (TypeScript)
   src/invites/rateLimit.ts 5 guesses per hour per IP / uid / phone
   test/                    Function tests (run against the Firestore emulator)
 tests/rules/             Security rules tests
-web/                     (not built yet) PWA, served from web/dist
+web/                     PWA (React + Vite), built to web/dist
+  src/join/                Join flow: code -> Google -> WhatsApp number -> membership
+  src/pages/               Landing / returning user, privacy placeholder
+  src/session.tsx          Signed-in user + their pod memberships
+  scripts/seed-emulator.mjs  Dev pods and invite codes for the emulators
+  e2e/                     Playwright tests of the join flow (against emulators)
 ```
 
 ## Setup
@@ -24,10 +29,17 @@ web/                     (not built yet) PWA, served from web/dist
 Requires Node 22+ and a JDK (Java 21 works with the pinned Firebase CLI 15; CLI 16 needs Java 25).
 
 ```
-npm install      # also installs functions/ dependencies
-npm test         # starts the Firestore emulator and runs rules + function tests
-npm run build    # compiles functions to functions/lib
+npm install        # also installs functions/ and web/ dependencies
+npm run dev        # emulators (auth, firestore, functions) + seed + web dev server
+npm test           # rules + function tests (Firestore emulator) and web unit tests
+npm run test:e2e   # join flow end to end in Edge, on fresh emulators
+npm run build      # functions -> functions/lib, web -> web/dist
 ```
+
+`npm run dev` prints dev invite links such as http://localhost:5173/join/VPHS-G8-7X2MPQ.
+The emulator's Google sign-in is a fake account picker, and SMS codes appear in the
+Emulator UI (http://127.0.0.1:4000/auth) instead of being sent. End-to-end tests use the
+Edge that ships with Windows; set `PW_CHANNEL=chrome` (or another channel) elsewhere.
 
 `.firebaserc` points at `demo-lift-buddy`, a demo project ID that only works with
 the emulators and can't be deployed. Replace it with the real project ID before deploying.
