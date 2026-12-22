@@ -19,12 +19,15 @@ functions/               Cloud Functions (TypeScript)
 tests/rules/             Security rules tests
 web/                     PWA (React + Vite), built to web/dist
   src/join/                Join flow: code -> Google -> WhatsApp number -> membership
-  src/pages/               Landing / returning user, privacy placeholder
+  src/pages/               Landing / returning user, privacy notice, terms
+  src/legal.ts             Responsible party, contact and notice version used by both
   src/admin/               Pod admin page (/admin/:podId)
   src/map/                 Maps behind thin components (PinPicker, ApproxMap, DirectoryMap); Google or a dev SVG stand-in
   src/session.tsx          Signed-in user + their pod memberships
   scripts/seed-emulator.mjs  Dev pods and invite codes for the emulators
-  scripts/make-admin.mjs     Add a parent to a pod's adminUids (emulators only for now)
+  scripts/make-admin.mjs     Add a parent to a pod's adminUids (emulators, or the live project with --live)
+  scripts/live-setup.mjs     Create the live pods and their first invite codes
+scripts/deploy.mjs       npm run deploy: checks, builds and publishes to the live project
   e2e/                     Playwright tests of the join flow (against emulators)
 ```
 
@@ -53,7 +56,40 @@ To see the pod admin page, join a pod in the running app, then run
 shows "Manage Grade 8 invite codes".
 
 `.firebaserc` points at `demo-lift-buddy`, a demo project ID that only works with
-the emulators and can't be deployed. Replace it with the real project ID before deploying.
+the emulators. The live project's ID comes from `web/.env.production.local` instead.
+
+## Deploying
+
+One-time setup in the Firebase console:
+
+1. Create a project. Create its Firestore database in **africa-south1** (the functions' region).
+2. Switch to the Blaze plan (needed for functions and SMS) and set a budget alert.
+3. Authentication > Sign-in method: turn on **Google** and **Phone**. Under Settings > SMS region
+   policy, allow South Africa only.
+4. Project settings > Your apps: add a web app. Copy `web/.env.example` to
+   `web/.env.production.local`, fill in its values and delete the `VITE_USE_EMULATORS` line.
+5. Create a Maps JavaScript API key restricted as in SPEC §3.1, and add it as
+   `VITE_GOOGLE_MAPS_API_KEY`.
+6. Fill in the responsible party's legal name and contact email in `web/src/legal.ts`.
+7. `npx firebase login`.
+
+Then:
+
+```
+npm run deploy                 # refuses while step 4, 5 or 6 is missing; then builds and deploys
+```
+
+The live site is `https://<project-id>.web.app`. To create the grade pods and their first codes,
+download a service account key (Project settings > Service accounts > Generate new private key),
+keep it outside this folder, and in PowerShell:
+
+```
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\key.json"
+npm run live:setup             # all grades, or: npm run live:setup -- 8 9
+```
+
+It prints a join link per grade. Join with one yourself, then
+`npm run make-admin -- <your email> pod-g8 --live` to manage that grade's codes in the app.
 
 ## Data notes
 

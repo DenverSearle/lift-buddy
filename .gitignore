@@ -14,3 +14,8 @@ web/test-results/
 web/playwright-report/
 web/dev-dist/
 *.tsbuildinfo
+
+# Service account keys for the live admin scripts: keep them out of the repo
+*admin-key*.json
+*service-account*.json
+*firebase-adminsdk*.json

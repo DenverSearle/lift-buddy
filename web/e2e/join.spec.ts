@@ -56,6 +56,20 @@ test("a new parent joins from a WhatsApp link, comes back later, and joins a sec
   await expect(page.getByRole("heading", { name: "You're already in" })).toBeVisible();
 });
 
+test("the join screen links to the terms and privacy notice, which say what Lift Buddy is", async ({ page }) => {
+  await page.goto(`/join/${CODES.g8}`);
+  await page.getByRole("main").getByRole("link", { name: "terms" }).click();
+  await expect(page.getByRole("heading", { name: "Terms of use" })).toBeVisible();
+  await expect(page.getByText(/doesn.t check anyone.s identity, driving licence, insurance/)).toBeVisible();
+  await expect(page.getByText(/isn.t a transport service/)).toBeVisible();
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { name: "Privacy notice" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who is responsible" })).toBeVisible();
+  await expect(page.getByText(/We keep each child.s grade and nothing else/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "inforegulator.org.za" })).toBeVisible();
+});
+
 test("a wrong code fails before sign-in", async ({ page }) => {
   await page.goto("/join");
   await page.getByLabel("Invite code").fill("VPHS-G8-ZZZZZZ");

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { distanceM, offset } from "../src/profile/geo";
+import { PRIVACY_NOTICE_VERSION } from "../src/legal";
 import { adminDb, CODES, completeProfile, joinNewParent, placePin } from "./helpers";
 
 const HOME = { lat: -33.9712, lng: 25.5861 };
@@ -47,7 +48,7 @@ test("profile setup stores only a jittered location and records consent", async 
     areaLabel: "Mill Park",
     children: [{ grade: "8" }, { grade: "11" }],
     car: { make: "Toyota", model: "Corolla", colour: "White", plate: "CA 123-456" },
-    consentVersion: "draft-2026-12",
+    consentVersion: PRIVACY_NOTICE_VERSION,
   });
   expect(Object.keys(m.location).sort()).toEqual(["lat", "lng"]);
   // Only the jittered point was saved: 250–500 m from the real pin (±2 m rounding).
@@ -61,7 +62,7 @@ test("profile setup stores only a jittered location and records consent", async 
   // Editing: consent isn't asked again, and the map opens on the stored point.
   await page.getByRole("link", { name: "Edit your profile" }).click();
   await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
-  await expect(page.getByText(/You agreed to the privacy notice on/)).toBeVisible();
+  await expect(page.getByText(/You agreed to the terms and privacy notice on/)).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByLabel("Latitude")).toHaveValue(String(firstStored.lat));
 

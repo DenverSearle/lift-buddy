@@ -276,8 +276,8 @@ Implementation notes:
   their last pod, their stored number goes too. It doesn't stop them rejoining
   with a code that still works, so the admin page offers to replace that code.
   Admins can't remove themselves or other admins.
-- Admins are added with `npm run make-admin -- <email> <podId>` (emulators only
-  for now). An admin must already be a member of the pod.
+- Admins are added with `npm run make-admin -- <email> <podId>`, with `--live`
+  for the live project. An admin must already be a member of the pod.
 
 ---
 

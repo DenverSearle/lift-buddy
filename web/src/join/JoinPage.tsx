@@ -213,7 +213,8 @@ export function JoinPage() {
           </p>
           <p className="muted">
             The directory is only visible to parents who've been invited. Lift Buddy introduces parents; it doesn't
-            check drivers, licences or vehicles.
+            check drivers, licences or vehicles. Read the <Link to="/terms">terms</Link> and{" "}
+            <Link to="/privacy">privacy notice</Link> to see how it works and what's kept about you.
           </p>
           <label htmlFor="code">Invite code</label>
           <input

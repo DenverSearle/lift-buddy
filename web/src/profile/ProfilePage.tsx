@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { db } from "../firebase";
 import { Layout } from "../Layout";
 import { PinPicker } from "../map/PinPicker";
-import { PRIVACY_NOTICE_VERSION } from "../privacy";
+import { PRIVACY_NOTICE_VERSION } from "../legal";
 import { currentProfile, useSession, type Membership } from "../session";
 import { GRADES, SCHOOL, SUBURBS } from "./area";
 import { locationToStore, type LatLng } from "./geo";
@@ -197,16 +197,23 @@ function ProfileForm({ uid, googleName, memberships }: { uid: string; googleName
 
         {alreadyConsented ? (
           <p className="muted small">
-            You agreed to the <Link to="/privacy">privacy notice</Link> on{" "}
+            You agreed to the <Link to="/terms">terms</Link> and <Link to="/privacy">privacy notice</Link> on{" "}
             {profile.consentAt!.toDate().toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" })}.
           </p>
         ) : (
           <label className="consent">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>
-              I'm the parent or guardian of the children listed. I agree to Lift Buddy storing these details as set out in
-              the <Link to="/privacy">privacy notice</Link>, and to parents in my pod seeing my name, general area, car and
-              children's grades. My WhatsApp number is only shared with a parent who taps "Message on WhatsApp".
+              I'm the parent or guardian of the children listed. I agree to the{" "}
+              <Link to="/terms" target="_blank">
+                terms of use
+              </Link>
+              , to Lift Buddy storing these details as set out in the{" "}
+              <Link to="/privacy" target="_blank">
+                privacy notice
+              </Link>
+              , and to parents in my pod seeing my name, general area, car and children's grades. My WhatsApp number is
+              only shared with a parent who taps "Message on WhatsApp".
             </span>
           </label>
         )}

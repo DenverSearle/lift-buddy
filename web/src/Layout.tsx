@@ -13,6 +13,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <main className="card">{children}</main>
       <footer className="foot">
         <Link to="/privacy">Privacy</Link>
+        <span aria-hidden="true"> · </span>
+        <Link to="/terms">Terms</Link>
       </footer>
     </div>
   );
