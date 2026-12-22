@@ -21,6 +21,7 @@ export function joinErrorMessage(err: unknown): string | null {
       const mins = Math.max(1, Math.ceil((e.details?.retryAfterSeconds ?? 3600) / 60));
       return `Too many attempts from this device. Try again in about ${mins} minute${mins === 1 ? "" : "s"}.`;
     }
+    case "unavailable": // Firestore can't connect
     case "functions/unavailable":
     case "functions/deadline-exceeded":
     case "auth/network-request-failed":

@@ -1,5 +1,5 @@
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { collectionGroup, getDocs, query, where } from "firebase/firestore";
+import { collectionGroup, getDocsFromServer, query, where } from "firebase/firestore";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { isDeadSignIn } from "./deadSignIn";
 import { auth, db } from "./firebase";
@@ -16,12 +16,19 @@ interface Session {
   /** undefined until loaded for the signed-in user. */
   memberships: Membership[] | undefined;
   refreshMemberships: () => Promise<Membership[]>;
+  /** True when the pod lookup couldn't reach the server; App shows a "can't connect" screen. */
+  membershipsFailed: boolean;
 }
 
 const SessionContext = createContext<Session | null>(null);
 
+/**
+ * From the server only: when Firestore can't connect, plain getDocs quietly
+ * answers from the (empty) cache, which looks exactly like "not in a pod" and
+ * sends a member who just joined back to the code screen.
+ */
 async function loadMemberships(uid: string): Promise<Membership[]> {
-  const snap = await getDocs(query(collectionGroup(db, "members"), where("uid", "==", uid)));
+  const snap = await getDocsFromServer(query(collectionGroup(db, "members"), where("uid", "==", uid)));
   return snap.docs.map((d) => ({ podId: d.ref.parent.parent!.id, data: d.data() as MemberDoc }));
 }
 
@@ -35,14 +42,33 @@ export function currentProfile(memberships: Membership[]): MemberDoc | undefined
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [memberships, setMemberships] = useState<Membership[] | undefined>(undefined);
+  const [membershipsFailed, setMembershipsFailed] = useState(false);
 
   const seq = useRef(0);
+  // Only the latest lookup may set the result, so a slow earlier one can't
+  // overwrite the fresh list read right after joining.
+  const loadSeq = useRef(0);
+  const load = useCallback(async (uid: string) => {
+    const mine = ++loadSeq.current;
+    try {
+      const list = await loadMemberships(uid);
+      if (mine === loadSeq.current) {
+        setMemberships(list);
+        setMembershipsFailed(false);
+      }
+      return list;
+    } catch (err) {
+      if (mine === loadSeq.current) setMembershipsFailed(true);
+      throw err;
+    }
+  }, []);
 
   useEffect(
     () =>
       onAuthStateChanged(auth, async (u) => {
         const mine = ++seq.current;
         setMemberships(undefined);
+        setMembershipsFailed(false);
         if (u) {
           // A remembered sign-in may belong to an account that no longer
           // exists. Check before trusting it; this refreshes only when the
@@ -59,19 +85,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           if (mine !== seq.current) return;
         }
         setUser(u);
-        if (u) loadMemberships(u.uid).then(setMemberships, () => setMemberships([]));
+        if (u) load(u.uid).catch(() => {}); // failure shows the "can't connect" screen
       }),
-    [],
+    [load],
   );
 
   const refreshMemberships = useCallback(async () => {
     const u = auth.currentUser;
-    const list = u ? await loadMemberships(u.uid) : [];
-    setMemberships(list);
-    return list;
-  }, []);
+    if (u) return load(u.uid);
+    setMemberships([]);
+    return [];
+  }, [load]);
 
-  return <SessionContext.Provider value={{ user, memberships, refreshMemberships }}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={{ user, memberships, refreshMemberships, membershipsFailed }}>
+      {children}
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession(): Session {

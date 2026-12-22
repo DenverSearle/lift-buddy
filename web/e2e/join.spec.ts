@@ -137,3 +137,25 @@ test("a remembered sign-in whose account is gone starts sign-in again instead of
   const uid = await uidForPhone(phone.e164);
   expect((await adminDb().doc(`pods/${second.podId}/members/${uid}`).get()).exists).toBe(true);
 });
+
+test("if the pod lookup can't reach the server, the app says so instead of sending a member back to the code screen", async ({ page }) => {
+  const pod = await createPod("Grade 12");
+  await joinNewParent(page, pod.code, "Patchy Signal");
+
+  // The database becomes unreachable (it was, in a real browser, after the emulators restarted).
+  await page.route(/127\.0\.0\.1:8080/, (r) => r.abort());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "We couldn't reach Lift Buddy" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("You're not in a pod yet")).toHaveCount(0);
+
+  // Still down: trying again says so.
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Still can't connect. Try again in a moment.", { timeout: 30_000 });
+
+  // Back online: carry on to profile setup.
+  await page.unroute(/127\.0\.0\.1:8080/);
+  await expect(async () => {
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+});
