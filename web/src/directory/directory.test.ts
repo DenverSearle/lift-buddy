@@ -134,9 +134,12 @@ describe("buildDirectory", () => {
 
 describe("formatting", () => {
   it("shows distance as approximate", () => {
-    expect(formatDistance(1234)).toBe("±1.2 km");
-    expect(formatDistance(20)).toBe("±0.1 km");
-    expect(formatDistance(14_600)).toBe("±15 km");
+    // Nearest half kilometre, never less than 0.5 (SPEC §7).
+    expect(formatDistance(1234)).toBe("±1 km");
+    expect(formatDistance(1250)).toBe("±1.5 km");
+    expect(formatDistance(20)).toBe("±0.5 km");
+    expect(formatDistance(0)).toBe("±0.5 km");
+    expect(formatDistance(14_600)).toBe("±14.5 km");
   });
 
   it("names grades and pods", () => {

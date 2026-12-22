@@ -211,13 +211,21 @@ Contacts, no Calendar, no extras.
 - Card list, sorted by distance ascending.
 - Only parents with a listing appear. Paused listings follow the active ones
   (also by distance), marked *Paused*. A parent in several of your pods appears once.
-- Card shows: name, area label + approximate distance ("±1.2 km"), grade,
+- Card shows: name, area label + approximate distance ("±1.5 km"), grade,
   offering/looking badge, days, seats.
 - Toggle to map view.
 - Filters pinned to top: offering/looking, AM/PM, days.
 - Browsing is allowed without an active listing. Prompt to post after ~2 days
   rather than hard-gating — a hard gate blocks the cautious parent who wants to
   look first.
+
+Implementation notes (map view): the List / Map choice is kept in the URL
+(`?view=map`) alongside the filters. The map shows the filtered parents as
+500 m circles (paused ones fainter) and you as a grey circle. A tap lists
+everyone whose circle covers that spot, nearest first, as ordinary cards. The
+map's code and Google Maps load only when Map is chosen. Without a Maps key, dev
+and emulator runs draw a plain SVG map; production hides the toggle. The list
+remains the accessible view.
 
 ### 5.7 Parent detail
 

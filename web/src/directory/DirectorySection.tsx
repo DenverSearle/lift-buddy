@@ -1,24 +1,28 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { DAYS, describeListing, type Day } from "../listing/listing";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { DAYS, type Day } from "../listing/listing";
+import { MAP_PROVIDER } from "../map/provider";
 import type { LatLng } from "../profile/geo";
 import type { Membership } from "../session";
 import {
   buildDirectory,
   filtersFromParams,
   filtersToParams,
-  formatDistance,
-  formatGrades,
   hasFilters,
   joinNames,
   matchesFilters,
   NO_FILTERS,
-  type DirectoryEntry,
   type Filters,
 } from "./directory";
+import { ParentCard } from "./ParentCard";
 import { useDirectory } from "./useDirectory";
 
-/** The pod directory (SPEC §5.6). The map view is build step 11; tapping a card is step 8. */
+type View = "list" | "map";
+
+// The map (and Google Maps itself) loads only when someone opens it (SPEC §3.1).
+const DirectoryMap = lazy(() => import("../map/DirectoryMap"));
+
+/** The pod directory (SPEC §5.6): a list by default, or a map of approximate areas. */
 export function Directory({
   uid,
   myLocation,
@@ -33,10 +37,12 @@ export function Directory({
   // into the URL, so they survive a reload and coming back from a parent's page.
   const [params, setParams] = useSearchParams();
   const [filters, setFilters] = useState<Filters>(() => filtersFromParams(params));
+  const [view, setView] = useState<View>(() => (MAP_PROVIDER && params.get("view") === "map" ? "map" : "list"));
   useEffect(() => {
     const next = filtersToParams(filters);
+    if (view === "map") next.set("view", "map");
     if (next.toString() !== params.toString()) setParams(next, { replace: true });
-  }, [filters]);
+  }, [filters, view]);
   const update = (patch: Partial<Filters>) => setFilters({ ...filters, ...patch });
   const toggleDay = (d: Day) =>
     update({ days: filters.days.includes(d) ? filters.days.filter((x) => x !== d) : [...filters.days, d] });
@@ -52,12 +58,27 @@ export function Directory({
 
   return (
     <section className="stack directory" aria-labelledby="directory-heading">
-      <div>
-        <h2 id="directory-heading">Parents near you</h2>
-        {podNames.length > 0 && (
-          <p className="muted small" data-testid="directory-pods">
-            From your {joinNames(podNames)} pod{podNames.length === 1 ? "" : "s"}
-          </p>
+      <div className="row directory-head">
+        <div>
+          <h2 id="directory-heading">Parents near you</h2>
+          {podNames.length > 0 && (
+            <p className="muted small" data-testid="directory-pods">
+              From your {joinNames(podNames)} pod{podNames.length === 1 ? "" : "s"}
+            </p>
+          )}
+        </div>
+        {MAP_PROVIDER && myLocation && (
+          <FilterChoice<View>
+            legend="View as"
+            name="directory-view"
+            value={view}
+            onChange={(v) => setView(v ?? "list")}
+            options={[
+              ["list", "List"],
+              ["map", "Map"],
+            ]}
+            className="view-toggle"
+          />
         )}
       </div>
 
@@ -136,6 +157,10 @@ export function Directory({
           </div>
           {shown.length === 0 ? (
             <p className="empty">No parents match these filters.</p>
+          ) : view === "map" && myLocation ? (
+            <Suspense fallback={<div className="map-frame map-loading directory-map-frame">Loading map…</div>}>
+              <DirectoryMap me={myLocation} entries={shown} />
+            </Suspense>
           ) : (
             <ul className="cards" aria-label="Parents">
               {shown.map((e) => (
@@ -149,50 +174,23 @@ export function Directory({
   );
 }
 
-function ParentCard({ entry: e }: { entry: DirectoryEntry }) {
-  const d = describeListing(e.listing);
-  const paused = e.listing.status === "paused";
-  const where = [
-    e.areaLabel && e.areaLabel !== "Other area" ? e.areaLabel : null,
-    e.distanceM != null ? formatDistance(e.distanceM) : null,
-    formatGrades(e.grades) || null,
-  ].filter(Boolean);
-
-  return (
-    <li className={`parent-card${paused ? " paused" : ""}`} aria-label={e.name} data-testid="parent-card">
-      <div className="card-top">
-        <h3>
-          <Link to={`/parent/${e.uid}`} className="card-link">
-            {e.name}
-          </Link>
-        </h3>
-        {paused && <span className="badge muted-badge">Paused</span>}
-      </div>
-      <p className="muted small">{where.join(" · ")}</p>
-      <div className="card-tags">
-        <span className="badge">{d.badge}</span>
-        {d.seats && <span className="small">{d.seats}</span>}
-      </div>
-      <p className="small">{d.when}</p>
-    </li>
-  );
-}
-
 function FilterChoice<T extends string>({
   legend,
   name,
   value,
   onChange,
   options,
+  className,
 }: {
   legend: string;
   name: string;
   value: T | null;
   onChange: (v: T | null) => void;
   options: [T | null, string][];
+  className?: string;
 }) {
   return (
-    <fieldset>
+    <fieldset className={className}>
       <legend className="sr-only">{legend}</legend>
       <div className="segmented small">
         {options.map(([v, label]) => (

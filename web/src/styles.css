@@ -400,3 +400,21 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-directio
 .primary.danger { background: var(--error); }
 .primary.danger:hover:not(:disabled) { background: #991b1b; }
 .danger-link { color: var(--error); }
+
+/* ---- directory map (list / map toggle) ---- */
+.directory-head { justify-content: space-between; align-items: flex-start; gap: 12px; }
+.view-toggle { border: none; padding: 0; flex: none; }
+.view-toggle .segmented span { padding: 6px 14px; }
+.directory-map-frame { width: 100%; height: min(60vh, 420px); }
+.directory-map-canvas { width: 100%; height: 100%; }
+/* Same proportions as its viewBox, so a tap's position maps straight onto the drawing. */
+.dev-map.directory-map-frame { height: auto; }
+.dev-map.directory-map-frame svg { width: 100%; height: auto; aspect-ratio: 360 / 300; }
+.dev-map .me-area { fill: #57534e; fill-opacity: 0.25; pointer-events: none; }
+.dev-map .me-label { text-anchor: middle; font-size: 12px; font-weight: 700; fill: var(--ink); pointer-events: none; }
+.dev-map .parent-area { fill: var(--brand); fill-opacity: 0.25; stroke: var(--brand); stroke-width: 1; cursor: pointer; }
+.dev-map .parent-area.paused { fill-opacity: 0.1; stroke-dasharray: 3 3; }
+.dev-map .parent-area.selected { fill-opacity: 0.45; stroke-width: 3; }
+.dev-map .parent-area:focus { outline: none; }
+.dev-map .parent-area:focus-visible { stroke: #0b4f4a; stroke-width: 4; }
+.strong { font-weight: 600; }

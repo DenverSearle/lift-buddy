@@ -58,14 +58,14 @@ test("the directory lists pod parents nearest first, and filters them", async ({
   await expect(names(page)).toHaveText(["Thandi Near", "Lerato Both", "Pieter Far", "Pat Paused"]);
 
   const thandi = card(page, "Thandi Near");
-  await expect(thandi).toContainText("Walmer · ±1.0 km · Grade 8");
+  await expect(thandi).toContainText("Walmer · ±1 km · Grade 8");
   await expect(thandi).toContainText("Offering a lift");
   await expect(thandi).toContainText("3 seats free");
   await expect(thandi).toContainText("Mornings · Mon, Wed, Fri");
-  await expect(card(page, "Lerato Both")).toContainText("Mill Park · ±3.0 km · Grades 8 and 10");
+  await expect(card(page, "Lerato Both")).toContainText("Mill Park · ±3 km · Grades 8 and 10");
   await expect(card(page, "Lerato Both")).toContainText("Mornings and afternoons · Mon, Tue, Wed, Thu");
   const pieter = card(page, "Pieter Far");
-  await expect(pieter).toContainText("±6.0 km · Grade 8");
+  await expect(pieter).toContainText("±6 km · Grade 8");
   await expect(pieter).not.toContainText("Other area");
   await expect(pieter).not.toContainText("seat");
   await expect(card(page, "Pat Paused")).toContainText("Paused");
@@ -139,4 +139,68 @@ test("an empty pod says so, and the prompt to post grows after two days", async 
   await expect(mine).toContainText("Post your lift times so parents nearby can see whether they fit with theirs.");
   await mine.getByRole("link", { name: "Post your lift times" }).click();
   await expect(page.getByRole("heading", { name: "Post your lift times" })).toBeVisible();
+});
+
+test("the map view shows parents as areas, loads only when opened, and taps find who's there", async ({ page }) => {
+  // The map's code must not load until someone asks for it (SPEC §3.1).
+  const mapRequests: string[] = [];
+  page.on("request", (r) => /DirectoryMap/.test(r.url()) && mapRequests.push(r.url()));
+
+  const pod = await createPod("Grade 10");
+  const { at } = await joinAndSetUp(page, pod.code, pod.podId, "Mia Map");
+  await seedParent(pod.podId, { name: "Thandi Near", location: at(1), listing: { type: "offering", period: "am", days: ["mon"], seats: 2 } });
+  // 200 m from Thandi: their circles overlap.
+  await seedParent(pod.podId, { name: "Lerato Close", location: at(1.2), listing: { type: "looking", period: "am", days: ["tue"], seats: null } });
+  await seedParent(pod.podId, { name: "Pieter Far", location: at(6), listing: { type: "looking", period: "pm", days: ["thu"], seats: null } });
+  await seedParent(pod.podId, { name: "Pat Paused", location: at(3), listing: { type: "offering", period: "pm", days: ["mon"], seats: 1, status: "paused" } });
+  await page.reload();
+  await expect(names(page)).toHaveCount(4);
+  expect(mapRequests).toEqual([]);
+
+  const viewAs = page.getByRole("group", { name: "View as" });
+  await viewAs.getByRole("radio", { name: "Map" }).check();
+  await expect(page).toHaveURL(/view=map/);
+  const map = page.getByTestId("directory-map");
+  const areas = map.getByRole("button");
+  await expect(areas).toHaveCount(4);
+  await expect(map.getByRole("button", { name: "Pat Paused (paused)" })).toBeVisible();
+  expect(mapRequests.length).toBeGreaterThan(0);
+  // No list while the map shows, and no exact homes: areas only.
+  await expect(page.getByRole("list", { name: "Parents" })).toHaveCount(0);
+
+  // Tap the middle of a circle (overlapping circles sit on top of each other, so tap by position).
+  const tap = async (name: string) => {
+    const box = (await map.getByRole("button", { name }).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  const here = page.getByTestId("map-pick");
+  await tap("Thandi Near");
+  await expect(here).toContainText("2 parents here");
+  await expect(here.getByRole("list", { name: "Parents here" }).getByRole("heading")).toHaveText(["Thandi Near", "Lerato Close"]);
+  await tap("Pieter Far");
+  await expect(here).toContainText("1 parent here");
+  await expect(here.getByRole("listitem")).toHaveText(/Pieter Far/);
+
+  // Keyboard works too.
+  await map.getByRole("button", { name: "Pat Paused (paused)" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(here.getByRole("listitem")).toHaveText(/Pat Paused/);
+
+  // Filters apply to the map, and clear the old tap.
+  await page.getByRole("group", { name: "When" }).getByRole("radio", { name: "Afternoons" }).check();
+  await expect(areas).toHaveCount(2);
+  await expect(here.getByRole("listitem")).toHaveCount(0);
+
+  // Into a parent's details and back: still on the map, still filtered.
+  await tap("Pieter Far");
+  await here.getByRole("link", { name: "Pieter Far" }).click();
+  await expect(page.getByTestId("parent-detail")).toBeVisible();
+  await page.getByRole("link", { name: "← All parents" }).click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(page).toHaveURL(/period=pm/);
+  await expect(areas).toHaveCount(2);
+
+  await viewAs.getByRole("radio", { name: "List" }).check();
+  await expect(names(page)).toHaveText(["Pieter Far", "Pat Paused"]); // active first, paused last
+  await expect(page).not.toHaveURL(/view=map/);
 });

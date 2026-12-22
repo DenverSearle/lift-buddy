@@ -47,7 +47,7 @@ test("a parent opens another's details and messages them on WhatsApp", async ({ 
   await expect(page).toHaveURL(new RegExp(`/parent/${thandi}$`));
   const detail = page.getByTestId("parent-detail");
   await expect(detail.getByRole("heading", { name: "Thandi Mokoena" })).toBeVisible();
-  await expect(detail).toContainText("Walmer · ±1.0 km · Grade 8");
+  await expect(detail).toContainText("Walmer · ±1 km · Grade 8");
   await expect(detail).toContainText("Offering a lift");
   await expect(detail).toContainText("Mornings and afternoons · Mon, Wed");
   await expect(detail).toContainText("2 seats free");

@@ -72,9 +72,13 @@ export function buildDirectory(pods: PodData[], myUid: string, myLocation: LatLn
 }
 
 /** "±1.2 km". Both points are jittered, so this is never exact. */
+/**
+ * Both ends are jittered 250–500 m, so anything finer than half a kilometre
+ * is false precision (SPEC §7): "±0.5 km", "±1 km", "±1.5 km", …
+ */
 export function formatDistance(m: number): string {
-  const km = m / 1000;
-  return km < 10 ? `±${Math.max(km, 0.1).toFixed(1)} km` : `±${Math.round(km)} km`;
+  const km = Math.max(0.5, Math.round(m / 500) / 2);
+  return `±${km} km`;
 }
 
 /** "Grade 8", "Grades 8 and 10", "Grades 8, 9 and 11". */

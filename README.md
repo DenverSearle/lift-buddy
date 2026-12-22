@@ -21,6 +21,7 @@ web/                     PWA (React + Vite), built to web/dist
   src/join/                Join flow: code -> Google -> WhatsApp number -> membership
   src/pages/               Landing / returning user, privacy placeholder
   src/admin/               Pod admin page (/admin/:podId)
+  src/map/                 Maps behind thin components (PinPicker, ApproxMap, DirectoryMap); Google or a dev SVG stand-in
   src/session.tsx          Signed-in user + their pod memberships
   scripts/seed-emulator.mjs  Dev pods and invite codes for the emulators
   scripts/make-admin.mjs     Add a parent to a pod's adminUids (emulators only for now)
