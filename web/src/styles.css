@@ -370,3 +370,33 @@ dialog.sheet {
 }
 dialog.sheet::backdrop { background: rgb(28 25 23 / 0.45); }
 ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+/* ---- pod admin ---- */
+.code-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.code-card.fresh { border-color: var(--brand); box-shadow: 0 0 0 2px #99f6e4; }
+.code-card.inactive { background: var(--bg); }
+.code { font-family: ui-monospace, "Cascadia Mono", Menlo, monospace; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.03em; user-select: all; }
+.fresh-note { color: var(--brand-dark); font-weight: 600; font-size: 0.95rem; }
+.share-row { display: flex; gap: 8px; }
+.share-row > * { flex: 1; }
+.share-row .primary { padding: 11px 10px; font-size: 1rem; }
+.joined { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.joined h3 { font-size: 0.95rem; }
+.people { gap: 2px; }
+.person { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 4px 0; }
+.code-actions { display: flex; gap: 8px; margin-top: 4px; }
+.code-actions > * { flex: 1; }
+.new-code { border-top: 1px solid var(--line); padding-top: 18px; }
+.older { border-top: 1px solid var(--line); padding-top: 14px; }
+.older summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.older[open] summary { margin-bottom: 10px; }
+.primary.danger { background: var(--error); }
+.primary.danger:hover:not(:disabled) { background: #991b1b; }
+.danger-link { color: var(--error); }

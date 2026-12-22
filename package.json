@@ -11,7 +11,8 @@
     "test:functions": "npm --prefix functions test",
     "test:web": "npm --prefix web test",
     "test:e2e": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions --project demo-lift-buddy \"npm --prefix web run test:e2e\"",
-    "emulators": "firebase emulators:start --project demo-lift-buddy"
+    "emulators": "firebase emulators:start --project demo-lift-buddy",
+    "make-admin": "node web/scripts/make-admin.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

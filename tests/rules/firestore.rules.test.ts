@@ -118,6 +118,11 @@ describe("pods", () => {
     await assertFails(getDoc(doc(as("outsider"), "pods", G8)));
     await assertFails(getDoc(doc(anon(), "pods", G8)));
   });
+  it("an admin can't remove a member or their listing directly (removeMember function only)", async () => {
+    await assertFails(deleteDoc(memberRef(as("alice"), G8, "bob")));
+    await assertFails(deleteDoc(listingRef(as("alice"), G8, "bob")));
+    await assertFails(updateDoc(doc(as("alice"), "pods", G8), { codePrefix: "HACK-G8" }));
+  });
   it("adminUids cannot be written, even by an admin", async () => {
     await assertFails(updateDoc(doc(as("bob"), "pods", G8), { adminUids: ["alice", "bob"] }));
     await assertFails(updateDoc(doc(as("alice"), "pods", G8), { adminUids: ["alice", "bob"] }));

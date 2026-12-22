@@ -1,6 +1,7 @@
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
+import { useAdminPods } from "../admin/useAdminPods";
 import { ContactedYou } from "../contact/ContactedYou";
 import { Directory } from "../directory/DirectorySection";
 import { shouldNudgeToPost } from "../directory/directory";
@@ -20,6 +21,7 @@ import { currentProfile, useSession, type Membership } from "../session";
 export function HomePage() {
   const { user, memberships } = useSession();
   const { listing, reload } = useMyListing(user?.uid, memberships);
+  const adminPods = useAdminPods(user?.uid, memberships);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -101,6 +103,11 @@ export function HomePage() {
         <ContactedYou uid={user.uid} />
         <Directory uid={user.uid} myLocation={profile.location} memberships={memberships!} />
         <nav className="stack-tight account-links" aria-label="Account">
+          {adminPods.map((p) => (
+            <Link key={p.podId} to={`/admin/${p.podId}`}>
+              Manage {p.podName} invite codes
+            </Link>
+          ))}
           <Link to="/profile">Edit your profile</Link>
           <Link to="/join">Join another grade's pod</Link>
           <button type="button" className="link" onClick={() => signOut(auth)}>

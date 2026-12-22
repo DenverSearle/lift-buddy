@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore, Timestamp } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 
 export const CODES = { g8: "VPHS-G8-7X2MPQ", g9: "VPHS-G9-4K7RTW" };
 
@@ -124,6 +124,7 @@ export async function createPod(podName: string) {
     schoolName: "Victoria Park High School",
     podName,
     slug: podId,
+    codePrefix: `E2E-${id}`,
     adminUids: ["seed-admin"],
     createdAt: Timestamp.now(),
   });
@@ -134,11 +135,17 @@ export async function createPod(podName: string) {
     createdBy: "seed-admin",
     maxUses: 25,
     usedCount: 0,
+    createdAt: Timestamp.now(),
     expiresAt: Timestamp.fromMillis(Date.now() + 86_400_000),
     revokedAt: null,
     pinnedPhone: null,
   });
   return { podId, code };
+}
+
+/** What `npm run make-admin` does, for a parent who's already a member. */
+export async function makeAdmin(podId: string, uid: string) {
+  await adminDb().doc(`pods/${podId}`).update({ adminUids: FieldValue.arrayUnion(uid) });
 }
 
 export interface SeedListing {

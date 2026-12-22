@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { Layout } from "../Layout";
+import { Segmented } from "../Segmented";
 import { isProfileComplete } from "../profile/member";
 import { currentProfile, useSession, type Membership } from "../session";
 import {
@@ -209,33 +210,5 @@ function ListingFormView({
         </Link>
       </form>
     </Layout>
-  );
-}
-
-function Segmented<T extends string>({
-  legend,
-  name,
-  value,
-  onChange,
-  options,
-}: {
-  legend: string;
-  name: string;
-  value: T | null;
-  onChange: (v: T) => void;
-  options: [T, string][];
-}) {
-  return (
-    <fieldset className="stack">
-      <legend>{legend}</legend>
-      <div className="segmented">
-        {options.map(([v, label]) => (
-          <label key={v}>
-            <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

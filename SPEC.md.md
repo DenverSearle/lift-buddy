@@ -95,6 +95,7 @@ pods/{podId}
   schoolName:    "Victoria Park High School"
   podName:       "Grade 8"
   slug:          "victoria-park-high-g8"
+  codePrefix:    "VPHS-G8"           // school and pod part of new codes (§6)
   adminUids:     [uid, ...]
   createdAt:     timestamp
 
@@ -132,6 +133,7 @@ invites/{codeId}
   createdBy:     uid
   maxUses:       number
   usedCount:     number
+  createdAt:     timestamp
   expiresAt:     timestamp
   revokedAt:     timestamp | null
   pinnedPhone:   E.164 | null
@@ -252,6 +254,22 @@ Visible only to `adminUids`.
   button, so leak cleanup is obvious rather than forensic.
 - Revoke code (does not affect existing members).
 - Remove member.
+
+Implementation notes:
+- Every admin action is a callable function (`listPodAdmin`, `createPodCode`,
+  `revokePodCode`, `removeMember`): invites are never client-readable. Each
+  checks the caller is in `adminUids` **and** a member of the pod.
+- New codes have an 8-character tail. Admins choose 25, 50 or 100 uses and 7 or
+  30 days (defaults 25 and 30). "Replace code" revokes and makes a new code with
+  the same limits: two taps, the second a confirmation.
+- Used-up, expired and nearly expired (3 days) codes are flagged on the admin
+  page. Push or email notifications aren't built.
+- Remove member deletes the membership and listing in that pod only. If it was
+  their last pod, their stored number goes too. It doesn't stop them rejoining
+  with a code that still works, so the admin page offers to replace that code.
+  Admins can't remove themselves or other admins.
+- Admins are added with `npm run make-admin -- <email> <podId>` (emulators only
+  for now). An admin must already be a member of the pod.
 
 ---
 

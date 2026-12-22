@@ -10,17 +10,20 @@ firebase.json            Firestore, Functions, Hosting and emulator config
 firestore.rules          Security rules (SPEC §7)
 firestore.indexes.json   Indexes + TTL policy on rateLimits.expireAt
 functions/               Cloud Functions (TypeScript)
-  src/index.ts             validateInvite, redeemInvite, revealContact callables
+  src/index.ts             validateInvite, redeemInvite, revealContact and pod admin callables
   src/invites/code.ts      Code format: generate + normalise
   src/invites/redeem.ts    Validation and transactional redemption (SPEC §6)
   src/invites/rateLimit.ts 5 guesses per hour per IP / uid / phone
+  src/admin/podAdmin.ts    Pod admin: list, create, revoke/replace codes, remove member (SPEC §5.9)
   test/                    Function tests (run against the Firestore emulator)
 tests/rules/             Security rules tests
 web/                     PWA (React + Vite), built to web/dist
   src/join/                Join flow: code -> Google -> WhatsApp number -> membership
   src/pages/               Landing / returning user, privacy placeholder
+  src/admin/               Pod admin page (/admin/:podId)
   src/session.tsx          Signed-in user + their pod memberships
   scripts/seed-emulator.mjs  Dev pods and invite codes for the emulators
+  scripts/make-admin.mjs     Add a parent to a pod's adminUids (emulators only for now)
   e2e/                     Playwright tests of the join flow (against emulators)
 ```
 
@@ -34,6 +37,7 @@ npm run dev        # emulators (auth, firestore, functions) + seed + web dev ser
 npm test           # rules + function tests (Firestore emulator) and web unit tests
 npm run test:e2e   # join flow end to end in Edge, on fresh emulators
 npm run build      # functions -> functions/lib, web -> web/dist
+npm run make-admin -- <email> <podId>   # while `npm run dev` runs: make a parent a pod admin
 ```
 
 `npm run dev` prints dev invite links such as http://localhost:5173/join/VPHS-G8-7X2MPQ.
@@ -42,6 +46,10 @@ Emulator UI (http://127.0.0.1:4000/auth) instead of being sent. Without
 `VITE_GOOGLE_MAPS_API_KEY` (see `web/.env.example`), the profile screen's map is replaced
 by latitude/longitude inputs, which is also what the end-to-end tests use. End-to-end tests use the
 Edge that ships with Windows; set `PW_CHANNEL=chrome` (or another channel) elsewhere.
+
+To see the pod admin page, join a pod in the running app, then run
+`npm run make-admin -- <the email you signed in with> pod-g8` and reload. The home screen
+shows "Manage Grade 8 invite codes".
 
 `.firebaserc` points at `demo-lift-buddy`, a demo project ID that only works with
 the emulators and can't be deployed. Replace it with the real project ID before deploying.

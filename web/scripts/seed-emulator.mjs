@@ -24,6 +24,7 @@ export async function seedEmulator() {
       schoolName: "Victoria Park High School",
       podName: `Grade ${grade}`,
       slug: `victoria-park-high-g${grade}`,
+      codePrefix: `VPHS-G${grade}`,
       adminUids: ["seed-admin"],
       createdAt: Timestamp.fromMillis(now),
     });
@@ -34,6 +35,7 @@ export async function seedEmulator() {
       createdBy: "seed-admin",
       maxUses: 25,
       usedCount: 0,
+      createdAt: Timestamp.fromMillis(now),
       expiresAt: Timestamp.fromMillis(now + 30 * 86_400_000),
       revokedAt: null,
       pinnedPhone: null,
