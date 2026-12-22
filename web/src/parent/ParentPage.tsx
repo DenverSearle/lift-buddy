@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { revealContact } from "../api";
 import { buildIntro, contactErrorMessage, firstName, whatsAppLink } from "../contact/intro";
+import { Avatar, PeriodPills } from "../directory/Avatar";
 import { formatDistance, formatGrades, type DirectoryEntry } from "../directory/directory";
+import { roleOf } from "../directory/roles";
 import { Layout } from "../Layout";
 import { describeListing, type ListingDoc } from "../listing/listing";
 import { useMyListing } from "../listing/useMyListing";
@@ -87,9 +89,15 @@ function ParentDetail({ uid, myUid, me }: { uid: string; myUid: string; me: Memb
     <Layout>
       <div className="stack" data-testid="parent-detail">
         <BackLink />
-        <div>
-          <h1>{entry.name}</h1>
-          <p className="muted">{where.join(" · ")}</p>
+        <div className="detail-head">
+          <Avatar name={entry.name} role={roleOf(entry.listing)} large />
+          <div>
+            <div className="name-line">
+              <h1>{entry.name}</h1>
+              <PeriodPills period={entry.listing.period} />
+            </div>
+            <p className="muted">{where.join(" · ")}</p>
+          </div>
         </div>
 
         {entry.listing.status === "paused" && (
@@ -99,7 +107,7 @@ function ParentDetail({ uid, myUid, me }: { uid: string; myUid: string; me: Memb
         )}
 
         <div className="detail-listing">
-          <span className="badge">{d.badge}</span>
+          <span className={`badge role-badge ${entry.listing.type}`}>{d.badge}</span>
           <p>{d.when}</p>
           {d.seats && <p>{d.seats}</p>}
           {entry.listing.note && <p className="quote">“{entry.listing.note}”</p>}

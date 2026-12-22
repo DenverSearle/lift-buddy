@@ -157,7 +157,7 @@ function MyListingSummary({
   return (
     <div className="summary" data-testid="my-listing">
       <p className="muted small">Your listing</p>
-      <p className="badge">{d.badge}</p>
+      <p className={`badge role-badge ${listing.type}`}>{d.badge}</p>
       <p>{d.when}</p>
       {d.seats && <p>{d.seats}</p>}
       {listing.note && <p className="muted small">“{listing.note}”</p>}

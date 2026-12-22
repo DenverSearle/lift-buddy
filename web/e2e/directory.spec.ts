@@ -59,8 +59,20 @@ test("the directory lists pod parents nearest first, and filters them", async ({
 
   const thandi = card(page, "Thandi Near");
   await expect(thandi).toContainText("Walmer · ±1 km · Grade 8");
-  await expect(thandi).toContainText("Offering a lift");
-  await expect(thandi).toContainText("3 seats free");
+  await expect(thandi).toContainText("Offering · 3 seats");
+  await expect(thandi).not.toContainText("Looking");
+  // Initials, coloured by what they need; the role is also always in words.
+  await expect(thandi.locator(".avatar")).toHaveText("TN");
+  // AM / PM pills beside the name, matching the "when" line.
+  await expect(thandi.getByTestId("period-pills")).toHaveText("AM");
+  await expect(card(page, "Lerato Both").getByTestId("period-pills")).toHaveText("AMPM");
+  await expect(card(page, "Pieter Far").getByTestId("period-pills")).toHaveText("PM");
+  await expect(thandi.locator(".avatar")).toHaveClass(/role-offering/);
+  await expect(card(page, "Lerato Both")).toContainText("Offering · 2 seats");
+  await expect(card(page, "Lerato Both")).toContainText("Looking");
+  await expect(card(page, "Lerato Both").locator(".avatar")).toHaveClass(/role-both/);
+  await expect(card(page, "Pieter Far").locator(".avatar")).toHaveClass(/role-looking/);
+  await expect(card(page, "Pat Paused").locator(".avatar")).toHaveClass(/role-paused/);
   await expect(thandi).toContainText("Mornings · Mon, Wed, Fri");
   await expect(card(page, "Lerato Both")).toContainText("Mill Park · ±3 km · Grades 8 and 10");
   await expect(card(page, "Lerato Both")).toContainText("Mornings and afternoons · Mon, Tue, Wed, Thu");
@@ -74,6 +86,12 @@ test("the directory lists pod parents nearest first, and filters them", async ({
   // Phone numbers never reach the page (SPEC §5.7).
   await expect(page.locator("body")).not.toContainText("+27");
 
+  // Each "Show" choice says how many it would give.
+  const show = page.getByRole("group", { name: "Show" });
+  await expect(show).toContainText("Everyone 4");
+  await expect(show).toContainText("Offering 3");
+  await expect(show).toContainText("Looking 2");
+
   // Filters: offering includes "both" and paused parents who offer.
   await page.getByRole("radio", { name: "Offering" }).check();
   await expect(page).toHaveURL(/type=offering/);
@@ -81,6 +99,10 @@ test("the directory lists pod parents nearest first, and filters them", async ({
   await page.getByRole("radio", { name: "Afternoons" }).check();
   await expect(names(page)).toHaveText(["Lerato Both"]);
   await expect(page.getByTestId("directory-count")).toHaveText("1 parent");
+  // Counts follow the other filters.
+  await expect(show).toContainText("Everyone 2");
+  await expect(show).toContainText("Offering 1");
+  await expect(show).toContainText("Looking 2");
 
   // Filters live in the URL, so they survive a reload.
   await page.reload();
@@ -161,23 +183,38 @@ test("the map view shows parents as areas, loads only when opened, and taps find
   await viewAs.getByRole("radio", { name: "Map" }).check();
   await expect(page).toHaveURL(/view=map/);
   const map = page.getByTestId("directory-map");
-  const areas = map.getByRole("button");
-  await expect(areas).toHaveCount(4);
+  // One initials badge per parent, except where they'd overlap: Thandi and Lerato share one.
+  const badges = map.getByRole("button");
+  await expect(badges).toHaveCount(3);
   await expect(map.getByRole("button", { name: "Pat Paused (paused)" })).toBeVisible();
+  await expect(map.getByRole("button", { name: "Pieter Far" })).toHaveText("PF");
+  const pair = map.getByRole("button", { name: "2 parents: Thandi Near, Lerato Close" });
+  await expect(pair).toHaveText("2");
   expect(mapRequests.length).toBeGreaterThan(0);
   // No list while the map shows, and no exact homes: areas only.
   await expect(page.getByRole("list", { name: "Parents" })).toHaveCount(0);
 
-  // Tap the middle of a circle (overlapping circles sit on top of each other, so tap by position).
-  const tap = async (name: string) => {
-    const box = (await map.getByRole("button", { name }).boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  // Tap beside a badge, inside its shaded area: everyone whose area covers that spot.
+  const tapArea = async (name: string) => {
+    const badge = map.getByRole("button", { name });
+    await badge.scrollIntoViewIfNeeded();
+    const box = (await badge.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 1.25, box.y + box.height / 2);
   };
   const here = page.getByTestId("map-pick");
-  await tap("Thandi Near");
+  await tapArea("2 parents: Thandi Near, Lerato Close");
   await expect(here).toContainText("2 parents here");
+  // Nearest the tapped spot first, so the order depends on where the tap lands.
+  const hereNames = here.getByRole("list", { name: "Parents here" }).getByRole("heading");
+  await expect(hereNames.filter({ hasText: "Thandi Near" })).toHaveCount(1);
+  await expect(hereNames.filter({ hasText: "Lerato Close" })).toHaveCount(1);
+  await tapArea("Pieter Far");
+  await expect(here).toContainText("1 parent here");
+  await expect(here.getByRole("listitem")).toHaveText(/Pieter Far/);
+  // Tapping the merged badge lists exactly who's in it.
+  await pair.click();
   await expect(here.getByRole("list", { name: "Parents here" }).getByRole("heading")).toHaveText(["Thandi Near", "Lerato Close"]);
-  await tap("Pieter Far");
+  await map.getByRole("button", { name: "Pieter Far" }).click();
   await expect(here).toContainText("1 parent here");
   await expect(here.getByRole("listitem")).toHaveText(/Pieter Far/);
 
@@ -188,17 +225,17 @@ test("the map view shows parents as areas, loads only when opened, and taps find
 
   // Filters apply to the map, and clear the old tap.
   await page.getByRole("group", { name: "When" }).getByRole("radio", { name: "Afternoons" }).check();
-  await expect(areas).toHaveCount(2);
+  await expect(badges).toHaveCount(2);
   await expect(here.getByRole("listitem")).toHaveCount(0);
 
   // Into a parent's details and back: still on the map, still filtered.
-  await tap("Pieter Far");
+  await map.getByRole("button", { name: "Pieter Far" }).click();
   await here.getByRole("link", { name: "Pieter Far" }).click();
   await expect(page.getByTestId("parent-detail")).toBeVisible();
   await page.getByRole("link", { name: "← All parents" }).click();
   await expect(page).toHaveURL(/view=map/);
   await expect(page).toHaveURL(/period=pm/);
-  await expect(areas).toHaveCount(2);
+  await expect(badges).toHaveCount(2);
 
   await viewAs.getByRole("radio", { name: "List" }).check();
   await expect(names(page)).toHaveText(["Pieter Far", "Pat Paused"]); // active first, paused last

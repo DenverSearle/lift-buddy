@@ -44,3 +44,20 @@ describe("fitProjection", () => {
     expect(y).toBeCloseTo(150);
   });
 });
+
+describe("mergeBadges", () => {
+  it("merges badges that would overlap and keeps the rest apart", async () => {
+    const { mergeBadges } = await import("./mapAreas");
+    const pts = [
+      { id: "a", x: 100, y: 100 },
+      { id: "b", x: 110, y: 104 },
+      { id: "c", x: 200, y: 100 },
+      { id: "d", x: 104, y: 96 },
+    ];
+    const groups = mergeBadges(pts, 24);
+    expect(groups.map((g) => g.members.map((m) => m.id))).toEqual([["a", "b", "d"], ["c"]]);
+    expect(groups[0].x).toBeCloseTo(104.67, 1);
+    expect(mergeBadges(pts, 1)).toHaveLength(4);
+    expect(mergeBadges([], 24)).toEqual([]);
+  });
+});

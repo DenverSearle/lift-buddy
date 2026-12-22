@@ -8,6 +8,13 @@
   --card: #ffffff;
   --error: #b91c1c;
   --error-bg: #fef2f2;
+  /* Offering / looking (option A: colour, always with words). Keep in step with directory/roles.ts. */
+  --offer: #0f766e;
+  --offer-bg: #e3f3f0;
+  --offer-ink: #0b5c55;
+  --look: #5b4fc4;
+  --look-bg: #eeecfb;
+  --look-ink: #4235a6;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -412,9 +419,64 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-directio
 .dev-map.directory-map-frame svg { width: 100%; height: auto; aspect-ratio: 360 / 300; }
 .dev-map .me-area { fill: #57534e; fill-opacity: 0.25; pointer-events: none; }
 .dev-map .me-label { text-anchor: middle; font-size: 12px; font-weight: 700; fill: var(--ink); pointer-events: none; }
-.dev-map .parent-area { fill: var(--brand); fill-opacity: 0.25; stroke: var(--brand); stroke-width: 1; cursor: pointer; }
-.dev-map .parent-area.paused { fill-opacity: 0.1; stroke-dasharray: 3 3; }
-.dev-map .parent-area.selected { fill-opacity: 0.45; stroke-width: 3; }
-.dev-map .parent-area:focus { outline: none; }
-.dev-map .parent-area:focus-visible { stroke: #0b4f4a; stroke-width: 4; }
+.dev-map .parent-area { fill-opacity: 0.22; stroke-width: 1; cursor: pointer; }
+.dev-map .parent-area.paused { fill-opacity: 0.12; stroke-dasharray: 3 3; }
+.dev-map .parent-area.selected { fill-opacity: 0.42; stroke-width: 2.5; }
+.dev-map .map-badge { cursor: pointer; }
+.dev-map .map-badge:focus { outline: none; }
+.dev-map .badge-dot { stroke: #fff; stroke-width: 2; }
+.dev-map .map-badge.selected .badge-dot,
+.dev-map .map-badge:focus-visible .badge-dot { stroke: var(--ink); stroke-width: 3; }
+.dev-map .badge-text { text-anchor: middle; font-size: 11px; font-weight: 700; fill: #fff; pointer-events: none; }
+.dev-map .badge-text.paused { fill: var(--ink); }
 .strong { font-weight: 600; }
+
+/* ---- offering / looking: initials and role chips ---- */
+.card-row { display: flex; gap: 12px; align-items: flex-start; }
+.card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: var(--offer);
+}
+.avatar.large { width: 52px; height: 52px; font-size: 1.1rem; }
+.avatar.role-looking { background: var(--look); }
+.avatar.role-both { background: var(--offer); box-shadow: 0 0 0 3px var(--look); }
+.avatar.role-paused { background: var(--line); color: var(--muted); }
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.role-chip.offer { background: var(--offer-bg); color: var(--offer-ink); }
+.role-chip.look { background: var(--look-bg); color: var(--look-ink); }
+.parent-card.paused .role-chip { background: var(--line); color: var(--muted); }
+.role-badge.looking { background: var(--look-bg); color: var(--look-ink); }
+.detail-head { display: flex; gap: 14px; align-items: center; }
+/* The count after a filter label; .segmented span would otherwise make it a block of its own. */
+.segmented span.facet { display: inline; padding: 0; font-size: inherit; font-weight: 400; pointer-events: none; }
+.name-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.period-pills { display: inline-flex; gap: 4px; }
+.period-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid #d6d3d1;
+  color: var(--muted);
+  background: #fff;
+}

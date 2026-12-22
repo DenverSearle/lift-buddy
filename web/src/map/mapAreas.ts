@@ -1,3 +1,4 @@
+import type { RoleKey } from "../directory/roles";
 import { distanceM, type LatLng } from "../profile/geo";
 import { APPROX_RADIUS_M } from "./provider";
 
@@ -6,7 +7,20 @@ export interface MapParent {
   uid: string;
   name: string;
   location: LatLng;
-  paused: boolean;
+  role: RoleKey;
+}
+
+/** Initials badges this close together (screen pixels) merge into one with a count. */
+export const BADGE_MERGE_PX = 26;
+
+/** A merged badge: one colour if everyone in it shares a role, neutral otherwise. */
+export function groupColour(roles: RoleKey[], colourOf: (r: RoleKey) => string, mixed: string) {
+  return roles.every((r) => r === roles[0]) ? colourOf(roles[0]) : mixed;
+}
+
+export function badgeLabel(members: { name: string; role: RoleKey }[]) {
+  if (members.length === 1) return members[0].role === "paused" ? `${members[0].name} (paused)` : members[0].name;
+  return `${members.length} parents: ${members.map((m) => m.name).join(", ")}`;
 }
 
 /**
@@ -54,4 +68,24 @@ export function fitProjection(points: LatLng[], w: number, h: number, pad: numbe
       return { lat: -my / M_PER_DEG_LAT, lng: mx / kx };
     },
   };
+}
+
+/**
+ * Badges whose centres are closer than minPx (in screen pixels) merge into
+ * one, shown with a count. Greedy and order-preserving: each point joins the
+ * first group whose centre is close enough, and the centre moves to the mean.
+ */
+export function mergeBadges<T extends { x: number; y: number }>(points: T[], minPx: number) {
+  const groups: { x: number; y: number; members: T[] }[] = [];
+  for (const p of points) {
+    const g = groups.find((g) => Math.hypot(g.x - p.x, g.y - p.y) < minPx);
+    if (g) {
+      g.members.push(p);
+      g.x = g.members.reduce((s, m) => s + m.x, 0) / g.members.length;
+      g.y = g.members.reduce((s, m) => s + m.y, 0) / g.members.length;
+    } else {
+      groups.push({ x: p.x, y: p.y, members: [p] });
+    }
+  }
+  return groups;
 }

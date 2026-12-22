@@ -15,6 +15,7 @@ export default function GoogleApproxMap({ apiKey, me, them, theirName }: ApproxM
       const map = new Map(el.current, {
         center: me,
         zoom: 13,
+        maxZoom: 15,
         disableDefaultUI: true,
         clickableIcons: false,
         gestureHandling: "cooperative",

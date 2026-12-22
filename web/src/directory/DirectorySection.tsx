@@ -50,6 +50,9 @@ export function Directory({
   const podNames = state.status === "ready" ? state.pods.map((p) => p.podName) : [];
   const everyone = state.status === "ready" ? buildDirectory(state.pods, uid, myLocation) : [];
   const shown = everyone.filter((e) => matchesFilters(e.listing, filters));
+  // How many each "Show" choice would give, with the other filters as they are.
+  const countFor = (type: Filters["type"]) => everyone.filter((e) => matchesFilters(e.listing, { ...filters, type })).length;
+  const counts = state.status === "ready" && everyone.length > 0;
   const clear = (
     <button type="button" className="link small" onClick={() => setFilters(NO_FILTERS)}>
       Clear filters
@@ -89,9 +92,9 @@ export function Directory({
           value={filters.type}
           onChange={(type) => update({ type })}
           options={[
-            [null, "Everyone"],
-            ["offering", "Offering"],
-            ["looking", "Looking"],
+            [null, "Everyone", counts ? countFor(null) : undefined],
+            ["offering", "Offering", counts ? countFor("offering") : undefined],
+            ["looking", "Looking", counts ? countFor("looking") : undefined],
           ]}
         />
         <FilterChoice
@@ -186,17 +189,21 @@ function FilterChoice<T extends string>({
   name: string;
   value: T | null;
   onChange: (v: T | null) => void;
-  options: [T | null, string][];
+  /** [value, label, optional count shown after the label] */
+  options: [T | null, string, number?][];
   className?: string;
 }) {
   return (
     <fieldset className={className}>
       <legend className="sr-only">{legend}</legend>
       <div className="segmented small">
-        {options.map(([v, label]) => (
+        {options.map(([v, label, count]) => (
           <label key={label}>
             <input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} />
-            <span>{label}</span>
+            <span>
+              {label}
+              {count != null && <span className="facet"> {count}</span>}
+            </span>
           </label>
         ))}
       </div>
