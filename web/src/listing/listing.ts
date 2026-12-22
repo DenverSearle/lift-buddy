@@ -69,6 +69,13 @@ export function toListingFields(f: ListingForm, uid: string, status: ListingStat
   };
 }
 
+export type ListingFields = ReturnType<typeof toListingFields>;
+
+/** The saved listing with a new status and nothing else changed (pause / resume, SPEC §5.8). */
+export function withStatus(l: ListingDoc, status: ListingStatus): ListingFields {
+  return { uid: l.uid, type: l.type, period: l.period, days: [...l.days], seats: l.seats, note: l.note, status };
+}
+
 const PERIODS: Record<Period, string> = { am: "Mornings", pm: "Afternoons", both: "Mornings and afternoons" };
 const TYPES: Record<ListingType, string> = {
   offering: "Offering a lift",

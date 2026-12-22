@@ -13,3 +13,4 @@ ui-debug.log*
 web/test-results/
 web/playwright-report/
 web/dev-dist/
+*.tsbuildinfo

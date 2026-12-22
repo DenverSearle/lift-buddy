@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeListing, EMPTY_FORM, formFromListing, toListingFields, validateListing, type ListingForm } from "./listing";
+import { describeListing, EMPTY_FORM, formFromListing, toListingFields, validateListing, withStatus, type ListingDoc, type ListingForm } from "./listing";
 
 const full: ListingForm = { type: "offering", period: "am", days: ["fri", "mon", "wed"], seats: 2, note: "  Leaving Walmer around 06:50  " };
 
@@ -75,5 +75,15 @@ describe("describeListing", () => {
       when: "Afternoons · Thu",
       seats: null,
     });
+  });
+});
+
+describe("withStatus", () => {
+  it("changes only the status and drops the old timestamp", () => {
+    const saved = { ...toListingFields(full, "u1", "active"), updatedAt: { toMillis: () => 1 } } as unknown as ListingDoc;
+    const paused = withStatus(saved, "paused");
+    expect(paused).toEqual({ ...toListingFields(full, "u1", "paused") });
+    expect(paused).not.toHaveProperty("updatedAt");
+    expect(withStatus({ ...saved, status: "paused" }, "active")).toEqual(toListingFields(full, "u1", "active"));
   });
 });

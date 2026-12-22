@@ -315,6 +315,14 @@ describe("listings", () => {
   it("owner can pause their listing", async () => {
     await assertSucceeds(updateDoc(listingRef(as("bob"), G8, "bob"), { status: "paused", updatedAt: serverTimestamp() }));
   });
+  it("a paused listing stays visible to the pod and can be resumed", async () => {
+    // The app writes the whole listing back with the new status (to every pod at once).
+    await assertSucceeds(setDoc(listingRef(as("bob"), G8, "bob"), listing("bob", { status: "paused" })));
+    const seen = await assertSucceeds(getDoc(listingRef(as("alice"), G8, "bob")));
+    expect(seen.data()?.status).toBe("paused");
+    await assertSucceeds(setDoc(listingRef(as("bob"), G8, "bob"), listing("bob", { status: "active" })));
+    await assertFails(setDoc(listingRef(as("alice"), G8, "bob"), listing("bob", { status: "active" })));
+  });
   it("can't edit someone else's listing or reassign it", async () => {
     await assertFails(updateDoc(listingRef(as("alice"), G8, "bob"), { status: "paused", updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(listingRef(as("bob"), G8, "bob"), { uid: "alice", updatedAt: serverTimestamp() }));

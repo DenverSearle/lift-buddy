@@ -127,6 +127,59 @@ test("a parent in two pods posts once and it shows in both", async ({ page }) =>
   expect((await listingDoc("pod-g9", uid))!.seats).toBe(2);
 });
 
+test("a parent pauses and resumes, in every pod at once", async ({ page }) => {
+  const { uid } = await newMemberWithProfile(page, "Pause Parent");
+  const summary = page.getByTestId("my-listing");
+
+  // A new listing has nothing to pause yet.
+  await summary.getByRole("link", { name: "Post your lift times" }).click();
+  await expect(page.getByTestId("pause-card")).toHaveCount(0);
+  await group(page, "Are you offering lifts or looking for one?").getByRole("radio", { name: "Offering" }).check();
+  await group(page, "When?").getByRole("radio", { name: "Mornings" }).check();
+  await page.getByRole("button", { name: "Monday" }).click();
+  await page.getByRole("button", { name: "Post listing" }).click();
+  await expect(summary).toContainText("Offering a lift");
+
+  // In two pods, so pausing has to reach both copies.
+  await page.goto(`/join/${CODES.g9}`);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("directory-pods")).toHaveText("From your Grade 8 and Grade 9 pods");
+
+  await summary.getByRole("link", { name: "Edit your listing" }).click();
+  const card = page.getByTestId("pause-card");
+  await expect(card.getByRole("heading")).toHaveText("Away, or your lift club is full?");
+  await card.getByRole("button", { name: "Pause listing" }).click();
+  await expect(card.getByRole("heading")).toHaveText("Your listing is paused");
+  await expect(card.getByRole("status")).toHaveText("Listing paused.");
+  for (const pod of ["pod-g8", "pod-g9"]) expect((await listingDoc(pod, uid))!.status).toBe("paused");
+
+  // Other edits while paused keep it paused.
+  await page.getByRole("button", { name: "More seats" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(summary).toContainText("Paused");
+  await expect(summary).toContainText("Parents still see you, listed after everyone else.");
+  for (const pod of ["pod-g8", "pod-g9"]) {
+    expect(await listingDoc(pod, uid)).toMatchObject({ status: "paused", seats: 2, days: ["mon"] });
+  }
+
+  // One tap on the home screen brings it back, everywhere.
+  await summary.getByRole("button", { name: "Resume listing" }).click();
+  await expect(summary).toContainText("2 seats free");
+  await expect(summary).not.toContainText("Paused");
+  for (const pod of ["pod-g8", "pod-g9"]) expect((await listingDoc(pod, uid))!.status).toBe("active");
+  const g8 = (await listingDoc("pod-g8", uid))!;
+  const g9 = (await listingDoc("pod-g9", uid))!;
+  expect(g9).toEqual(g8);
+
+  // And the listing page can resume too.
+  await summary.getByRole("link", { name: "Edit your listing" }).click();
+  await card.getByRole("button", { name: "Pause listing" }).click();
+  await card.getByRole("button", { name: "Resume listing" }).click();
+  await expect(card.getByRole("heading")).toHaveText("Away, or your lift club is full?");
+  await expect(card.getByRole("status")).toHaveText("Listing resumed.");
+  for (const pod of ["pod-g8", "pod-g9"]) expect((await listingDoc(pod, uid))!.status).toBe("active");
+});
+
 test("listing needs a finished profile first", async ({ page }) => {
   await joinNewParent(page, CODES.g8, "Early Bird");
   await page.goto("/listing");

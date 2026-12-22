@@ -1,7 +1,5 @@
-import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
-import { db } from "../firebase";
 import { Layout } from "../Layout";
 import { isProfileComplete } from "../profile/member";
 import { currentProfile, useSession, type Membership } from "../session";
@@ -18,12 +16,15 @@ import {
   type Day,
   type ListingDoc,
   type ListingForm,
+  type ListingStatus,
   type ListingType,
   type Period,
 } from "./listing";
+import { PauseCard } from "./PauseCard";
+import { saveListing } from "./saveListing";
 import { useMyListing } from "./useMyListing";
 
-/** Create and edit "My listing" (SPEC §5.5, §5.8). Pause/resume is build step 9. */
+/** Create and edit "My listing" (SPEC §5.5, §5.8), with the pause toggle. */
 export function ListingPage() {
   const { user, memberships } = useSession();
   const { listing } = useMyListing(user?.uid, memberships);
@@ -56,6 +57,9 @@ function ListingFormView({
   areaLabel: string | null;
 }) {
   const navigate = useNavigate();
+  // The listing as stored. Pausing saves straight away, apart from the form,
+  // and "Save changes" then keeps whatever the status is by then.
+  const [saved, setSaved] = useState<ListingDoc | null>(existing);
   const [form, setForm] = useState<ListingForm>(existing ? formFromListing(existing) : EMPTY_FORM);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -71,11 +75,7 @@ function ListingFormView({
 
     setBusy(true);
     try {
-      const fields = { ...toListingFields(form, uid, existing?.status ?? "active"), updatedAt: serverTimestamp() };
-      // One listing, posted to every pod the parent belongs to.
-      const batch = writeBatch(db);
-      for (const m of memberships) batch.set(doc(db, "pods", m.podId, "listings", uid), fields);
-      await batch.commit();
+      await saveListing(uid, memberships, toListingFields(form, uid, saved?.status ?? "active"));
       navigate("/");
     } catch {
       setErrors(["We couldn't save your listing. Check your connection and try again."]);
@@ -89,6 +89,14 @@ function ListingFormView({
     <Layout>
       <form onSubmit={onSubmit} className="stack" noValidate>
         <h1>{existing ? "Your listing" : "Post your lift times"}</h1>
+        {saved && (
+          <PauseCard
+            uid={uid}
+            memberships={memberships}
+            listing={saved}
+            onChanged={(status: ListingStatus) => setSaved({ ...saved, status })}
+          />
+        )}
         <p className="muted">
           Parents in your pod see this with your name, general area and car, so they can tell whether your times fit
           theirs.
