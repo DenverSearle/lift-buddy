@@ -73,6 +73,9 @@ export async function seedDemoParents(podId = "pod-g8") {
       consentAt: now,
       consentVersion: "demo",
     });
+    // Deliberately impossible numbers (+27 0…): WhatsApp says "invalid" instead of
+    // opening a chat with a real person.
+    await db.doc(`memberContacts/${uid}`).set({ phone: `+2700000010${i + 1}` });
     if (listing) {
       await db.doc(`pods/${podId}/listings/${uid}`).set({ uid, status: "active", ...listing, updatedAt: now });
     }

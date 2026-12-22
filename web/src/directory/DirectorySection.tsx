@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { DAYS, describeListing, type Day } from "../listing/listing";
 import type { LatLng } from "../profile/geo";
 import type { Membership } from "../session";
@@ -161,7 +161,11 @@ function ParentCard({ entry: e }: { entry: DirectoryEntry }) {
   return (
     <li className={`parent-card${paused ? " paused" : ""}`} aria-label={e.name} data-testid="parent-card">
       <div className="card-top">
-        <h3>{e.name}</h3>
+        <h3>
+          <Link to={`/parent/${e.uid}`} className="card-link">
+            {e.name}
+          </Link>
+        </h3>
         {paused && <span className="badge muted-badge">Paused</span>}
       </div>
       <p className="muted small">{where.join(" · ")}</p>

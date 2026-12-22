@@ -348,6 +348,13 @@ describe("contactEvents", () => {
     await assertSucceeds(getDoc(doc(as("bob"), "contactEvents", "ev-1")));
     await assertFails(getDoc(doc(as("carol"), "contactEvents", "ev-1")));
   });
+  it("can be listed by the recipient (who contacted me) but not browsed", async () => {
+    const events = (who: string) => collection(as(who), "contactEvents");
+    await assertSucceeds(getDocs(query(events("bob"), where("toUid", "==", "bob"))));
+    await assertSucceeds(getDocs(query(events("alice"), where("fromUid", "==", "alice"))));
+    await assertFails(getDocs(query(events("carol"), where("toUid", "==", "bob"))));
+    await assertFails(getDocs(events("bob")));
+  });
 });
 
 describe("everything else", () => {

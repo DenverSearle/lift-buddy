@@ -359,6 +359,11 @@ same pod, and it writes a `contactEvent` and notifies the recipient in the same
 call. Logging who revealed whose number does more for real safety than any badge
 or rating system.
 
+Implementation notes: the event is written before the number is returned. The
+recipient is told in the app ("Recently in touch" on their home screen, last 30
+days). Each parent can reveal 20 numbers per 24 hours, which slows harvesting a
+pod. Push or email notifications are not built.
+
 ### POPIA
 
 The pilot is in South Africa and the app processes children's data, which is

@@ -26,12 +26,30 @@ export interface Reservation {
 }
 
 /** Hash identifiers so raw IPs and phone numbers are never stored here. */
-export function limitKey(kind: "ip" | "uid" | "phone", value: string): string {
+export function limitKey(kind: "ip" | "uid" | "phone" | "reveal", value: string): string {
   const digest = createHash("sha256").update(`${kind}:${value}`).digest("hex").slice(0, 40);
   return `${kind}_${digest}`;
 }
 
-export async function reserveAttempt(db: Firestore, keys: string[], nowMs: number): Promise<Reservation> {
+/** A limit other than the invite one (e.g. contact reveals). Defaults to invite attempts. */
+export interface Limit {
+  max: number;
+  windowMs: number;
+  message: string;
+}
+
+export const INVITE_LIMIT: Limit = {
+  max: MAX_ATTEMPTS,
+  windowMs: WINDOW_MS,
+  message: "Too many attempts. Please try again later.",
+};
+
+export async function reserveAttempt(
+  db: Firestore,
+  keys: string[],
+  nowMs: number,
+  limit: Limit = INVITE_LIMIT,
+): Promise<Reservation> {
   const unique = [...new Set(keys)];
   return db.runTransaction(async (tx) => {
     const refs = unique.map((k) => db.collection(COLLECTION).doc(k));
@@ -40,17 +58,17 @@ export async function reserveAttempt(db: Firestore, keys: string[], nowMs: numbe
     const next = snaps.map((snap) => {
       const data = snap.data();
       const windowStart = data?.windowStart instanceof Timestamp ? data.windowStart.toMillis() : 0;
-      const live = nowMs - windowStart < WINDOW_MS;
+      const live = nowMs - windowStart < limit.windowMs;
       return {
         windowStart: live ? windowStart : nowMs,
         attempts: live ? Number(data?.attempts ?? 0) : 0,
       };
     });
 
-    const blocked = next.filter((s) => s.attempts >= MAX_ATTEMPTS);
+    const blocked = next.filter((s) => s.attempts >= limit.max);
     if (blocked.length > 0) {
-      const unlockAt = Math.max(...blocked.map((s) => s.windowStart + WINDOW_MS));
-      throw new HttpsError("resource-exhausted", "Too many attempts. Please try again later.", {
+      const unlockAt = Math.max(...blocked.map((s) => s.windowStart + limit.windowMs));
+      throw new HttpsError("resource-exhausted", limit.message, {
         reason: "rate-limited",
         retryAfterSeconds: Math.ceil((unlockAt - nowMs) / 1000),
       });
@@ -63,7 +81,7 @@ export async function reserveAttempt(db: Firestore, keys: string[], nowMs: numbe
         windowStart: Timestamp.fromMillis(s.windowStart),
         attempts: s.attempts + 1,
         // Firestore TTL policy on this field cleans old counters up.
-        expireAt: Timestamp.fromMillis(s.windowStart + 2 * WINDOW_MS),
+        expireAt: Timestamp.fromMillis(s.windowStart + 2 * limit.windowMs),
       });
     });
     return { keys: unique, windowStarts };

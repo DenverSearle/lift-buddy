@@ -11,3 +11,6 @@ export const redeemInvite = httpsCallable<{ code: string }, { podId: string; alr
   functions,
   "redeemInvite",
 );
+
+/** A pod member's number for the WhatsApp handoff. Logged server-side as a contactEvent. */
+export const revealContact = httpsCallable<{ toUid: string }, { phone: string }>(functions, "revealContact");

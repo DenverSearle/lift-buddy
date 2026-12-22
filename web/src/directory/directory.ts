@@ -1,6 +1,6 @@
 import { DAYS, type Day, type ListingDoc, type ListingType, type Period } from "../listing/listing";
 import { distanceM, type LatLng } from "../profile/geo";
-import type { MemberDoc } from "../profile/member";
+import type { Car, MemberDoc } from "../profile/member";
 
 /** What one pod contributes to the directory. */
 export interface PodData {
@@ -16,6 +16,9 @@ export interface DirectoryEntry {
   name: string;
   areaLabel: string | null;
   grades: string[];
+  car: Car | null;
+  /** Their stored (jittered) point. */
+  location: LatLng | null;
   listing: ListingDoc;
   /** Between the two jittered points, so only approximate. null if they have no location. */
   distanceM: number | null;
@@ -51,6 +54,8 @@ export function buildDirectory(pods: PodData[], myUid: string, myLocation: LatLn
       uid,
       name: m.displayName,
       areaLabel: m.areaLabel,
+      car: m.car ?? null,
+      location: m.location,
       grades: [...new Set((m.children ?? []).map((c) => c.grade))].sort((a, b) => Number(a) - Number(b)),
       listing,
       distanceM: myLocation && m.location ? distanceM(myLocation, m.location) : null,

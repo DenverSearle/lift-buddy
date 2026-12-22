@@ -2,6 +2,7 @@ import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
 import type { ListingDoc } from "../listing/listing";
+import { ContactedYou } from "../contact/ContactedYou";
 import { Directory } from "../directory/DirectorySection";
 import { shouldNudgeToPost } from "../directory/directory";
 import { auth } from "../firebase";
@@ -97,6 +98,7 @@ export function HomePage() {
       <div className="stack" data-testid="member-home">
         <h1>Hi {profile.displayName}</h1>
         <MyListingSummary listing={listing} nudge={nudge} />
+        <ContactedYou uid={user.uid} />
         <Directory uid={user.uid} myLocation={profile.location} memberships={memberships!} />
         <nav className="stack-tight account-links" aria-label="Account">
           <Link to="/profile">Edit your profile</Link>

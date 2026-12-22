@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import { JoinPage } from "./join/JoinPage";
 import { ListingPage } from "./listing/ListingPage";
+import { ParentPage } from "./parent/ParentPage";
 import { HomePage } from "./pages/HomePage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./profile/ProfilePage";
@@ -15,6 +16,7 @@ export function App() {
           <Route path="/join/:code?" element={<JoinPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/listing" element={<ListingPage />} />
+          <Route path="/parent/:uid" element={<ParentPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>

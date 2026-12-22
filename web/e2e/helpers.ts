@@ -160,6 +160,9 @@ export async function seedParent(
     area?: string;
     grades?: string[];
     listing?: SeedListing;
+    /** E.164; stored in memberContacts like a real join would. */
+    phone?: string;
+    car?: { make: string; model: string; colour: string; plate: string };
   },
 ) {
   const db = adminDb();
@@ -170,7 +173,7 @@ export async function seedParent(
     displayName: p.name,
     areaLabel: p.area ?? "Walmer",
     location: p.location,
-    car: null,
+    car: p.car ?? null,
     children: (p.grades ?? ["8"]).map((grade) => ({ grade })),
     invitedBy: "seed-admin",
     viaCode: podId,
@@ -179,6 +182,7 @@ export async function seedParent(
     consentAt: now,
     consentVersion: "e2e",
   });
+  if (p.phone) await db.doc(`memberContacts/${uid}`).set({ phone: p.phone });
   if (p.listing) {
     await db.doc(`pods/${podId}/listings/${uid}`).set({
       uid,

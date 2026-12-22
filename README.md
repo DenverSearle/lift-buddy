@@ -10,7 +10,7 @@ firebase.json            Firestore, Functions, Hosting and emulator config
 firestore.rules          Security rules (SPEC §7)
 firestore.indexes.json   Indexes + TTL policy on rateLimits.expireAt
 functions/               Cloud Functions (TypeScript)
-  src/index.ts             validateInvite, redeemInvite callables
+  src/index.ts             validateInvite, redeemInvite, revealContact callables
   src/invites/code.ts      Code format: generate + normalise
   src/invites/redeem.ts    Validation and transactional redemption (SPEC §6)
   src/invites/rateLimit.ts 5 guesses per hour per IP / uid / phone

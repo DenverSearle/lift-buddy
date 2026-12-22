@@ -1,9 +1,7 @@
-import { importLibrary, setOptions } from "@googlemaps/js-api-loader";
 import { useEffect, useRef, useState } from "react";
 import { distanceM } from "../profile/geo";
+import { loadMaps } from "./google";
 import type { PinPickerProps } from "./PinPicker";
-
-let configured = false;
 
 /**
  * Google Maps picker with a fixed centre pin: the parent moves the map until
@@ -23,11 +21,7 @@ export default function GooglePinPicker({ apiKey, initial, onChange }: PinPicker
     (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => setFailed(true);
 
     (async () => {
-      if (!configured) {
-        setOptions({ key: apiKey, v: "weekly", region: "ZA" });
-        configured = true;
-      }
-      const { Map } = await importLibrary("maps");
+      const { Map } = await loadMaps(apiKey);
       if (cancelled || !el.current) return;
       const map = new Map(el.current, {
         center: initial,
