@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminDb, CODES, completeProfile, freshAccount, freshPhone, googleSignIn, uidForPhone, verifyPhone } from "./helpers";
+import { adminDb, CODES, completeProfile, createPod, freshAccount, freshPhone, googleSignIn, joinNewParent, uidForPhone, verifyPhone } from "./helpers";
 
 test("a new parent joins from a WhatsApp link, comes back later, and joins a second grade", async ({ page }) => {
   const parent = freshAccount("Thandi Parent");
@@ -106,4 +106,34 @@ test("a number already linked to another Google account is refused", async ({ br
   }
   await expect(alert).toHaveText(/already linked to a different Google account/);
   await expect(second.getByRole("heading", { name: "You're in" })).toHaveCount(0);
+});
+
+test("a remembered sign-in whose account is gone starts sign-in again instead of getting stuck", async ({ page }) => {
+  const first = await createPod("Grade 6");
+  const second = await createPod("Grade 5");
+  await joinNewParent(page, first.code, "Gone Parent");
+
+  // What an emulator restart does in dev (and account deletion in production):
+  // the browser still remembers the sign-in, but the account no longer exists.
+  const wipe = await fetch("http://127.0.0.1:9099/emulator/v1/projects/demo-lift-buddy/accounts", { method: "DELETE" });
+  expect(wipe.ok).toBe(true);
+
+  // Come back hours later: the cached token has expired, so Firebase tries to
+  // renew it, the renewal is refused, and (unlike a fresh token) Firebase
+  // keeps the dead sign-in. This is what got stuck on "Joining…".
+  await page.clock.install({ time: Date.now() + 2 * 3600_000 });
+  await page.goto(`/join/${second.code}`);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Joining…" })).toHaveCount(0);
+
+  // And the flow works from there.
+  await page.clock.setSystemTime(Date.now());
+  const phone = freshPhone();
+  await googleSignIn(page, page.getByRole("button", { name: "Continue with Google" }), freshAccount("Back Again"));
+  await verifyPhone(page, phone);
+  await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible();
+  const uid = await uidForPhone(phone.e164);
+  expect((await adminDb().doc(`pods/${second.podId}/members/${uid}`).get()).exists).toBe(true);
 });

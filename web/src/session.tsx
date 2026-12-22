@@ -1,6 +1,7 @@
-import { onAuthStateChanged, type User } from "firebase/auth";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { collectionGroup, getDocs, query, where } from "firebase/firestore";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { isDeadSignIn } from "./deadSignIn";
 import { auth, db } from "./firebase";
 import type { MemberDoc } from "./profile/member";
 
@@ -35,11 +36,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [memberships, setMemberships] = useState<Membership[] | undefined>(undefined);
 
+  const seq = useRef(0);
+
   useEffect(
     () =>
-      onAuthStateChanged(auth, (u) => {
-        setUser(u);
+      onAuthStateChanged(auth, async (u) => {
+        const mine = ++seq.current;
         setMemberships(undefined);
+        if (u) {
+          // A remembered sign-in may belong to an account that no longer
+          // exists. Check before trusting it; this refreshes only when the
+          // cached token has expired, so it's usually instant.
+          try {
+            await u.getIdToken();
+          } catch (err) {
+            if (isDeadSignIn(err)) {
+              await signOut(auth); // fires this listener again with null
+              return;
+            }
+            // Anything else (e.g. offline): carry on with what we have.
+          }
+          if (mine !== seq.current) return;
+        }
+        setUser(u);
         if (u) loadMemberships(u.uid).then(setMemberships, () => setMemberships([]));
       }),
     [],

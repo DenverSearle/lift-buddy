@@ -11,6 +11,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { redeemInvite, validateInvite, type PodInfo } from "../api";
 import { auth } from "../firebase";
 import { Layout } from "../Layout";
+import { DEAD_SIGN_IN_MESSAGE, isDeadSignIn } from "../deadSignIn";
 import { useSession } from "../session";
 import { joinErrorMessage } from "./errors";
 import { formatPhone, toE164 } from "./phone";
@@ -53,6 +54,13 @@ export function JoinPage() {
     try {
       await fn();
     } catch (err) {
+      if (isDeadSignIn(err)) {
+        // The remembered account is gone: sign out and start the sign-in step again.
+        await signOut(auth).catch(() => {});
+        setStep("google");
+        setError(DEAD_SIGN_IN_MESSAGE);
+        return;
+      }
       setError(joinErrorMessage(err));
     } finally {
       setBusy(false);
@@ -62,6 +70,8 @@ export function JoinPage() {
   // ---- step transitions ----
 
   async function afterCode() {
+    // On a fresh page load Firebase is still restoring any remembered sign-in.
+    await auth.authStateReady();
     if (!auth.currentUser) setStep("google");
     else await afterGoogle();
   }

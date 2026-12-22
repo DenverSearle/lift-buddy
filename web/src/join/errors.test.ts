@@ -27,3 +27,15 @@ describe("joinErrorMessage", () => {
     expect(joinErrorMessage(undefined)).toBe("Something went wrong. Please try again.");
   });
 });
+
+describe("dead sign-in", () => {
+  it("asks the parent to sign in again, and isn't confused with being offline", async () => {
+    const { isDeadSignIn, DEAD_SIGN_IN_MESSAGE } = await import("../deadSignIn");
+    for (const code of ["auth/invalid-refresh-token", "auth/user-token-expired", "auth/user-not-found", "auth/user-disabled"]) {
+      expect(isDeadSignIn({ code })).toBe(true);
+      expect(joinErrorMessage({ code })).toBe(DEAD_SIGN_IN_MESSAGE);
+    }
+    expect(isDeadSignIn({ code: "auth/network-request-failed" })).toBe(false);
+    expect(isDeadSignIn(null)).toBe(false);
+  });
+});

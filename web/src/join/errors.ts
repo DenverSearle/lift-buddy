@@ -1,3 +1,5 @@
+import { DEAD_SIGN_IN_MESSAGE } from "../deadSignIn";
+
 /**
  * Plain-language messages for the join flow. Returns null for errors that
  * need no message (e.g. the parent closed the Google window themselves).
@@ -23,6 +25,14 @@ export function joinErrorMessage(err: unknown): string | null {
     case "functions/deadline-exceeded":
     case "auth/network-request-failed":
       return "We couldn't reach Lift Buddy. Check your connection and try again.";
+
+    // ---- a remembered sign-in whose account is gone ----
+    case "auth/invalid-refresh-token":
+    case "auth/user-token-expired":
+    case "auth/user-not-found":
+    case "auth/user-disabled":
+    case "auth/invalid-user-token":
+      return DEAD_SIGN_IN_MESSAGE;
 
     // ---- Google sign-in ----
     case "auth/popup-closed-by-user":
