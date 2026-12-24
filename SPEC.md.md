@@ -23,6 +23,8 @@ sink the timeline:
 - Ratings, reviews, or reputation scores
 - Push notifications for trips
 - Multi-school support
+- Other destinations (workplaces, gyms, clubs) and open neighbourhood groups:
+  deliberately later, see §11
 - Native mobile apps
 
 ### Non-negotiable framing
@@ -457,3 +459,35 @@ from going stale.
 | POPIA responsible party | Denverino (project owner) |
 
 No open questions remain for v1.
+
+---
+
+## 11. Future direction (not v1)
+
+Lift Buddy may grow from school grades into a way for anyone going from their
+suburb to a shared destination (school, work, gym) to find each other. This
+section records how, so v1 decisions don't close it off. None of it is v1 work.
+
+### Principle
+
+A pod is a **trusted group with a shared destination**. Trust comes from invite
+codes passed around an existing group; the shared destination is why living
+nearby is enough to match. Each phase keeps both halves until there is a
+deliberate replacement for each. Open suburb pods going anywhere would drop
+both at once, so growth widens what a pod can be rather than turning pods into
+suburbs.
+
+### Phases
+
+| Phase | What it adds | Depends on |
+|---|---|---|
+| 1. School grades (v1, now) | Grade pods at Victoria Park High School. Success is parents finding each other and forming lift clubs; one-and-done use is expected (§9). | — |
+| 2. Other closed groups, one destination | Workplaces, office parks, gyms, sports clubs. Needs a pod type; school wording supplied by the pod (today 86 lines across 19 files in `web/src` say school, grade or Victoria Park, including the privacy notice, terms and `legal.ts`); children's grades optional by pod type; a privacy notice that covers adults-only groups. | Phase 1 working |
+| 3. Open neighbourhood groups, mixed destinations | A destination on each listing; matching on origin, destination and time; identity checks and reporting. Needs legal review of carrying passengers for reward (transport operating licences, e-hailing rules) and of POPIA, and rewritten terms. | Phase 2 density, and a trust mechanism to replace invite codes |
+
+### Guardrails for v1 work
+
+- Don't add phase 2 or 3 fields early (data minimisation, §7).
+- A destination on pods or listings can be added later by plain migration; no
+  backfill is impossible, unlike `invitedBy` and `viaCode` (§4).
+- Avoid new hard-coded school wording where the pod document can supply it.
