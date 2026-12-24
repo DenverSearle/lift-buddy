@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon-180x180.png"],
+      includeAssets: ["favicon.ico", "favicon.svg", "logo.svg", "icon.svg", "apple-touch-icon-180x180.png"],
       manifest: {
         // Always two words: a separate weightlifting app uses "LiftBuddy".
         name: "Lift Buddy",

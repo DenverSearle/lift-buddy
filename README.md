@@ -26,6 +26,7 @@ web/                     PWA (React + Vite), built to web/dist
   src/session.tsx          Signed-in user + their pod memberships
   scripts/seed-emulator.mjs  Dev pods and invite codes for the emulators
   scripts/make-admin.mjs     Add a parent to a pod's adminUids (emulators, or the live project with --live)
+  scripts/make-icons.mjs     Logo, favicon and app icons in public/ (npm --prefix web run icons)
   scripts/live-setup.mjs     Create the live pods and their first invite codes
 scripts/deploy.mjs       npm run deploy: checks, builds and publishes to the live project
   e2e/                     Playwright tests of the join flow (against emulators)

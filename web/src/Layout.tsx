@@ -6,7 +6,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="shell">
       <header className="top">
         <Link to="/" className="wordmark">
-          <img src="/icon.svg" alt="" width={28} height={28} />
+          <img src="/logo.svg" alt="" width={32} height={32} />
           Lift Buddy
         </Link>
       </header>
